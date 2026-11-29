@@ -1,0 +1,298 @@
+{
+ "easy": {
+  "orders": 620,
+  "ari": 1.0,
+  "true_herd_legs": 5,
+  "found": 5,
+  "false_herds": 0,
+  "largest_false_herd": 0,
+  "herds": [
+   {
+    "id": 0,
+    "u": "ETH",
+    "leg": "P",
+    "strike": 1620.0,
+    "side": "sell",
+    "t_from": 0.02,
+    "t_to": 0.54,
+    "members": 150,
+    "contracts": 750,
+    "sources": [
+     "Alpha Strangle"
+    ],
+    "hidden": false,
+    "structure": 0
+   },
+   {
+    "id": 1,
+    "u": "ETH",
+    "leg": "C",
+    "strike": 1720.0,
+    "side": "sell",
+    "t_from": 0.01,
+    "t_to": 0.54,
+    "members": 150,
+    "contracts": 750,
+    "sources": [
+     "Alpha Strangle"
+    ],
+    "hidden": false,
+    "structure": 0
+   },
+   {
+    "id": 2,
+    "u": "ETH",
+    "leg": "C",
+    "strike": 1680.0,
+    "side": "buy",
+    "t_from": 30.03,
+    "t_to": 30.52,
+    "members": 200,
+    "contracts": 1000,
+    "sources": [
+     "webhook:EMA cross"
+    ],
+    "hidden": false,
+    "structure": 2
+   },
+   {
+    "id": 3,
+    "u": "BTC",
+    "leg": "C",
+    "strike": 60000.0,
+    "side": "buy",
+    "t_from": 60.0,
+    "t_to": 60.53,
+    "members": 60,
+    "contracts": 120,
+    "sources": [
+     "BTC Straddle Pro"
+    ],
+    "hidden": false,
+    "structure": 3
+   },
+   {
+    "id": 4,
+    "u": "BTC",
+    "leg": "P",
+    "strike": 60000.0,
+    "side": "buy",
+    "t_from": 60.01,
+    "t_to": 60.53,
+    "members": 60,
+    "contracts": 120,
+    "sources": [
+     "BTC Straddle Pro"
+    ],
+    "hidden": false,
+    "structure": 3
+   }
+  ]
+ },
+ "hard": {
+  "orders": 1010,
+  "ari": 0.993,
+  "true_herd_legs": 6,
+  "found": 6,
+  "false_herds": 7,
+  "largest_false_herd": 9,
+  "herds": [
+   {
+    "id": 0,
+    "u": "BTC",
+    "leg": "P",
+    "strike": 62200.0,
+    "side": "sell",
+    "t_from": 1.04,
+    "t_to": 2.97,
+    "members": 5,
+    "contracts": 83,
+    "sources": [],
+    "hidden": false,
+    "structure": 0
+   },
+   {
+    "id": 1,
+    "u": "BTC",
+    "leg": "C",
+    "strike": 58000.0,
+    "side": "sell",
+    "t_from": 4.99,
+    "t_to": 6.98,
+    "members": 5,
+    "contracts": 76,
+    "sources": [],
+    "hidden": false,
+    "structure": 1
+   },
+   {
+    "id": 2,
+    "u": "BTC",
+    "leg": "P",
+    "strike": 60800.0,
+    "side": "buy",
+    "t_from": 3.9,
+    "t_to": 5.72,
+    "members": 5,
+    "contracts": 47,
+    "sources": [],
+    "hidden": false,
+    "structure": 2
+   },
+   {
+    "id": 3,
+    "u": "BTC",
+    "leg": "P",
+    "strike": 60000.0,
+    "side": "buy",
+    "t_from": 0.66,
+    "t_to": 1.52,
+    "members": 43,
+    "contracts": 165,
+    "sources": [
+     "BTC Straddle Pro"
+    ],
+    "hidden": false,
+    "structure": 3
+   },
+   {
+    "id": 4,
+    "u": "BTC",
+    "leg": "C",
+    "strike": 60000.0,
+    "side": "buy",
+    "t_from": 0.84,
+    "t_to": 2.75,
+    "members": 43,
+    "contracts": 144,
+    "sources": [
+     "BTC Straddle Pro"
+    ],
+    "hidden": false,
+    "structure": 3
+   },
+   {
+    "id": 6,
+    "u": "ETH",
+    "leg": "P",
+    "strike": 1600.0,
+    "side": "buy",
+    "t_from": 0.25,
+    "t_to": 1.96,
+    "members": 9,
+    "contracts": 111,
+    "sources": [],
+    "hidden": false,
+    "structure": 6
+   },
+   {
+    "id": 8,
+    "u": "ETH",
+    "leg": "C",
+    "strike": 1740.0,
+    "side": "buy",
+    "t_from": 8.33,
+    "t_to": 9.34,
+    "members": 5,
+    "contracts": 68,
+    "sources": [],
+    "hidden": false,
+    "structure": 8
+   },
+   {
+    "id": 9,
+    "u": "ETH",
+    "leg": "P",
+    "strike": 1640.0,
+    "side": "sell",
+    "t_from": 2.67,
+    "t_to": 3.73,
+    "members": 82,
+    "contracts": 428,
+    "sources": [
+     "Put Seller X"
+    ],
+    "hidden": false,
+    "structure": 9
+   },
+   {
+    "id": 11,
+    "u": "ETH",
+    "leg": "P",
+    "strike": 1620.0,
+    "side": "sell",
+    "t_from": 0.02,
+    "t_to": 1.01,
+    "members": 182,
+    "contracts": 1988,
+    "sources": [
+     "Alpha Strangle",
+     "Theta Bot Pro"
+    ],
+    "hidden": true,
+    "structure": 11
+   },
+   {
+    "id": 12,
+    "u": "ETH",
+    "leg": "P",
+    "strike": 1620.0,
+    "side": "sell",
+    "t_from": 6.71,
+    "t_to": 7.82,
+    "members": 7,
+    "contracts": 82,
+    "sources": [],
+    "hidden": false,
+    "structure": 12
+   },
+   {
+    "id": 13,
+    "u": "ETH",
+    "leg": "C",
+    "strike": 1680.0,
+    "side": "sell",
+    "t_from": 5.99,
+    "t_to": 7.06,
+    "members": 5,
+    "contracts": 100,
+    "sources": [],
+    "hidden": false,
+    "structure": 13
+   },
+   {
+    "id": 14,
+    "u": "ETH",
+    "leg": "C",
+    "strike": 1680.0,
+    "side": "buy",
+    "t_from": 0.03,
+    "t_to": 2.04,
+    "members": 300,
+    "contracts": 7788,
+    "sources": [
+     "webhook:EMA cross"
+    ],
+    "hidden": false,
+    "structure": 14
+   },
+   {
+    "id": 16,
+    "u": "ETH",
+    "leg": "C",
+    "strike": 1720.0,
+    "side": "sell",
+    "t_from": 0.02,
+    "t_to": 0.52,
+    "members": 180,
+    "contracts": 1947,
+    "sources": [
+     "Alpha Strangle",
+     "Theta Bot Pro"
+    ],
+    "hidden": true,
+    "structure": 11
+   }
+  ]
+ }
+}

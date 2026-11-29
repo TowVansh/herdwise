@@ -1,0 +1,30 @@
+{
+ "test": "held-out last 6 hours (from 2026-11-22 12:22:00 UTC)",
+ "train_rows": 49069,
+ "test_rows": 18240,
+ "out_of_book_rows_dropped": 99,
+ "all": {
+  "rows": 18240,
+  "coverage_p10_p90": 0.901,
+  "mae_model_p50": 0.16,
+  "mae_baseline_walk_now": 0.176
+ },
+ "top_of_hour": {
+  "rows": 288,
+  "coverage_p10_p90": 0.903,
+  "mae_model_p50": 0.172,
+  "mae_baseline_walk_now": 0.191
+ },
+ "q_5000_plus": {
+  "rows": 9120,
+  "coverage_p10_p90": 0.862,
+  "mae_model_p50": 0.232,
+  "mae_baseline_walk_now": 0.25
+ },
+ "eth_q_5000_plus": {
+  "rows": 4560,
+  "coverage_p10_p90": 0.834,
+  "mae_model_p50": 0.403,
+  "mae_baseline_walk_now": 0.434
+ }
+}
