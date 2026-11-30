@@ -179,7 +179,8 @@ class Recorder:
 
     def channels(self, perps, options):
         both = perps + options
-        out = [{"name": "l1_orderbook", "symbols": both},
+        # Options get no l1: their books come from l2_updates and nothing reads option l1 (saves about a quarter of the disk).
+        out = [{"name": "l1_orderbook", "symbols": perps},
                {"name": "all_trades", "symbols": both},
                {"name": "v2/ticker", "symbols": both}]
         if perps:

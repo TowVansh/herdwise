@@ -86,12 +86,22 @@ def main():
                 time.sleep(2 * pause)
                 page.mouse.wheel(0, -450)
             for i, name in enumerate(["2 Hidden herd", "3 Crowd forecast", "4 Herd Route", "5 Stress exit",
-                                      "6 Calibration", "Evidence"], start=2):
+                                      "6 Calibration", "Evidence", "Live now"], start=2):
                 page.get_by_role("tab", name=name).click()
                 page.mouse.move(820, 500)
                 time.sleep(2 * pause)
                 page.mouse.wheel(0, 500)
                 time.sleep(1.5 * pause)
+                if video and name.endswith("Hidden herd"):
+                    page.mouse.wheel(0, 900)  # the real-tape herds below the simulated test
+                    time.sleep(2 * pause)
+                    page.mouse.wheel(0, -900)
+                if video and name == "Live now":
+                    page.get_by_role("button", name="Run now (about 25 s)").click()
+                    time.sleep(32)
+                    page.mouse.wheel(0, 700)
+                    time.sleep(2 * pause)
+                    page.mouse.wheel(0, -700)
                 page.mouse.wheel(0, -500)
                 page.screenshot(path=os.path.join(shots, f"{i}_{name.split(' ', 1)[-1].replace(' ', '_').lower()}.png"),
                                 full_page=True)

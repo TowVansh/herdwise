@@ -6,6 +6,8 @@ simulated or assumed inputs are labelled on screen.
 import gzip
 import json
 import os
+import time
+from datetime import datetime, timezone
 
 import altair as alt
 import lightgbm as lgb
@@ -13,6 +15,8 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+import live
+import live_route
 from impact import FEATURES, QS, features
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -70,7 +74,7 @@ with st.sidebar:
                 "**Simulated:** Marketplace subscribers and webhook orders (only Delta sees them).\n\n"
                 "**Assumed:** crowd size (slider), the card's profit, refill after our own orders (5 s).")
 tabs = st.tabs(["1 Strategy card", "2 Hidden herd", "3 Crowd forecast", "4 Herd Route", "5 Stress exit",
-                "6 Calibration", "Evidence"])
+                "6 Calibration", "Evidence", "Live now"])
 
 with tabs[0]:
     c1, c2, c3 = st.columns(3)
@@ -138,6 +142,24 @@ with tabs[1]:
                                   "hidden": "hidden herd", "structure": "structure id"}), hide_index=True)
     st.caption("Simulated flow: 1,010 orders in 10 s, including decoys on the same strikes. HDBSCAN on order "
                "fingerprints, then each cluster is cut to its time burst (herds.py).")
+    rh_path = os.path.join(OUT, "real_herds.json")
+    if os.path.exists(rh_path):
+        rh = json.load(open(rh_path, encoding="utf-8"))
+        st.divider()
+        st.subheader("The same finder on Delta’s real trade tape")
+        a, b, c = st.columns(3)
+        stat(a, "Tops of the hour with a same-trade burst", f"{rh['share_of_tops_of_hour_with_a_burst']:.0%}",
+             f"vs {rh['share_of_control_minutes_with_a_burst']:.0%} of ordinary minutes ({rh['tops_of_hour']} hours)")
+        stat(b, "Straddle or strangle herds per top of the hour", f"{rh['two_leg_herds_per_top_of_hour']:.1f}",
+             f"vs {rh['two_leg_herds_per_control_minute']:.2f} per ordinary minute")
+        if rh.get("biggest_two_leg"):
+            when, p = rh["biggest_two_leg"][0]
+            stat(c, "Biggest two-leg herd", f"{sum(p['orders'])} orders",
+                 f"{when} UTC: {p['call']} + {p['put']}, all {p['side']}, within {p['to_s'] - p['from_s']:.1f} s")
+        if os.path.exists(os.path.join(OUT, "real_herds.png")):
+            st.image(os.path.join(OUT, "real_herds.png"))
+        st.caption(f"Burst: {rh['definition']}. The public tape shows the taker side but not who traded, so "
+                   "these are herds by behaviour; only Delta can tie them to strategies (real_herds.py).")
 
 with tabs[2]:
     fc = json.load(open(os.path.join(OUT, "forecast.json"), encoding="utf-8"))
@@ -163,11 +185,15 @@ with tabs[3]:
     sub = t[(t.u == u2) & (t.st == st2) & (t.side == side2)].sort_values("q")
     q5 = sub[sub.q == 5000].iloc[0]
     a, b, c = st.columns(3)
+    g_lo, g_hi = q5.get("naive_spread_first_to_last_p10_p90", [None, None]) if hasattr(q5, "get") else (None, None)
+    s_lo, s_hi = q5.get("saving_p10_p90", [None, None]) if hasattr(q5, "get") else (None, None)
     stat(a, "Everyone at once, 5,000 contracts", f"{q5.naive_spread_first_to_last_median:.2f} pts",
-         "more of the premium lost by the last members than the first (median)")
+         "more of the premium lost by the last members than the first"
+         + (f" ({g_lo:.2f}-{g_hi:.2f} across random crowds)" if g_lo is not None else ""))
     stat(b, "Herd Route", "1 price", "every member gets the parent order's average price")
     stat(c, "Saving vs everyone at once", f"{q5.saving_median:.2f} pts",
-         f"median; Herd Route did better in {q5.share_routing_helped:.0%} of {int(q5.cases)} replays")
+         (f"range {s_lo:.2f}-{s_hi:.2f}; " if s_lo is not None else "")
+         + f"better in {q5.share_routing_helped:.0%} of {int(q5.cases)} recorded minutes")
     long = sub.melt(id_vars="q", value_vars=["naive_avg_median", "routed_median"], var_name="how", value_name="loss")
     long["how"] = long["how"].map({"naive_avg_median": "everyone at once", "routed_median": "Herd Route"})
     long["crowd"] = long["q"].map(lambda v: f"{v:,}")
@@ -184,8 +210,9 @@ with tabs[3]:
         "q": "crowd", "naive_avg_median": "everyone at once: avg loss", "naive_spread_first_to_last_median":
         "first-to-last gap", "routed_median": "Herd Route: loss", "saving_median": "saving",
         "share_routing_helped": "Herd Route did better in", "decision": "rule"}), hide_index=True)
-    st.caption(f"Replays on real recorded books at {int(q5.cases)} recorded hours and half hours (losses in points of "
-               f"premium, medians). Assumption: liquidity our own orders take comes back after {r['refill_s']:.0f} s. "
+    st.caption(f"Replays on real recorded books at {int(q5.cases)} recorded hours and half hours, each with "
+               f"{r.get('seeds', 1)} random crowds (sizes, arrival order, start time); losses in points of premium, "
+               f"medians. Assumption: liquidity our own orders take comes back after {r['refill_s']:.0f} s. "
                "Herd Route runs only when the predicted saving beats the cost of waiting (router.py).")
 
 with tabs[4]:
@@ -251,3 +278,67 @@ with tabs[6]:
     st.write("In the first 10 s after each hour, option trades on Delta jump about 4× (BTC and ETH, both days). "
              "Depth and spread just before are unchanged: market makers don't pull quotes. Data 21-22 Nov 2026, "
              "go/no-go test written down before recording.")
+
+
+@st.cache_resource
+def get_feed():
+    return live.Feed()
+
+
+with tabs[7]:
+    st.subheader("Delta’s option trades, live")
+    feed = get_feed()
+
+    @st.fragment(run_every="1s")
+    def live_panel():
+        now = feed.now()
+        nxt = (int(now) // 3600 + 1) * 3600
+        left = max(0, nxt - now)
+        last, typical = feed.burst()
+        a, b, c = st.columns(3)
+        stat(a, "Next herd time: top of the hour", f"{int(left // 60):02d}:{int(left % 60):02d}",
+             f"{datetime.fromtimestamp(nxt, timezone.utc):%H:%M} UTC, on Delta’s clock")
+        warm = time.time() - feed.started < 600
+        stat(b, "Option trades in the last 10 s", f"{last}",
+             "typical 10 s: measuring (needs 10 minutes)" if warm else f"a typical 10 s now: {typical:g}")
+        stat(c, "Feed", "live" if feed.status.startswith("live") else "connecting", feed.status)
+        s = pd.DataFrame(feed.series(180), columns=["s", "BTC options", "ETH options"])
+        long = s.melt("s", var_name="coin", value_name="trades")
+        lines = alt.Chart(long).mark_line(strokeWidth=2).encode(
+            x=alt.X("s:Q", title="seconds (0 = now)"), y=alt.Y("trades:Q", title="option trades per second"),
+            color=alt.Color("coin:N", scale=alt.Scale(range=["#1f4e79", "#c0392b"]), title=None))
+        hours = pd.DataFrame({"s": [x for x in s.s if (int(now) + x) % 3600 == 0]})
+        layer = lines if hours.empty else lines + alt.Chart(hours).mark_rule(strokeDash=[4, 4], color="#888").encode(x="s:Q")
+        st.altair_chart(layer.properties(height=280), width="stretch")
+        st.caption("Next daily expiry, strikes within 3% of spot, from Delta’s public feed (no account needed). "
+                   "Grey dashed line: the top of the hour.")
+
+    live_panel()
+    st.divider()
+    st.subheader("Herd Route on today’s live order books")
+    st.caption("Dry run: reads Delta’s live public books every 2 s and simulates the fills. No orders are sent. "
+               "With a Delta demo-account key, live_route.py --testnet sends the same child orders to Delta’s testnet.")
+    c1, c2, c3, c4 = st.columns(4)
+    lu = c1.selectbox("Underlying   ", ["ETH", "BTC"])
+    lst = c2.selectbox("Structure   ", ["strangle", "straddle"])
+    lside = c3.selectbox("Side   ", ["sell", "buy"])
+    lq = c4.number_input("Crowd, contracts per leg", 100, 200000, 20000, step=1000)
+    force = st.checkbox("Route even if the book is deep enough (to show the slicing)")
+    if st.button("Run now (about 25 s)"):
+        with st.spinner("Reading live books and slicing the parent order…"):
+            res, _ = live_route.run(lu, lst, lside, int(lq), force_route=force)
+        st.session_state["live_route"] = res
+    res = st.session_state.get("live_route")
+    if res:
+        a, b, c = st.columns(3)
+        stat(a, "Decision", "Herd Route" if res["decision"] == "Herd Route" else "Send at once",
+             f"crowd impact {res['crowd_impact_pts']:.2f} pts vs the {res['route_threshold_pts']} pts threshold")
+        stat(b, "Our loss vs mid", f"{res['our_loss_pct_of_premium']:.2f}%",
+             f"everyone at once: {res['everyone_at_once_avg_loss_pct']:.2f}% average")
+        stat(c, "Everyone at once: first-to-last gap", f"{res['everyone_at_once_first_to_last_gap_pts']:.2f} pts",
+             f"{res['members']} members, {res['crowd_contracts_per_leg']:,} contracts per leg")
+        rows = [dict(leg=k, **c) for k, v in res["children"].items() for c in v]
+        if rows:
+            st.dataframe(pd.DataFrame(rows).rename(columns={"t": "second", "asked": "child size", "filled": "filled",
+                                                            "avg": "avg price", "limit": "price limit"}), hide_index=True)
+        st.caption(f"{', '.join(res['legs'])} · {res['time_utc']} UTC · {res['mode']}")

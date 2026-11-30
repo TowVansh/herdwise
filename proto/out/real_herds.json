@@ -1,0 +1,654 @@
+{
+ "definition": ">= 5 separate taker orders (distinct timestamps), same option and side, within 2 s, in the first 10 s after the minute",
+ "tops_of_hour": 24,
+ "share_of_tops_of_hour_with_a_burst": 0.75,
+ "share_of_control_minutes_with_a_burst": 0.132,
+ "bursts_per_top_of_hour": 3.08,
+ "bursts_per_control_minute": 0.28,
+ "two_leg_herds_per_top_of_hour": 1.92,
+ "two_leg_herds_per_control_minute": 0.09,
+ "biggest": [
+  [
+   "2026-11-22 01:00",
+   {
+    "sym": "P-BTC-60000-221126",
+    "side": "buy",
+    "orders": 47,
+    "contracts": 344.0,
+    "from_s": 2.93,
+    "to_s": 4.92,
+    "sizes": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     10
+    ]
+   }
+  ],
+  [
+   "2026-11-22 01:00",
+   {
+    "sym": "C-BTC-60000-221126",
+    "side": "buy",
+    "orders": 46,
+    "contracts": 333.0,
+    "from_s": 2.81,
+    "to_s": 4.8,
+    "sizes": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     10
+    ]
+   }
+  ],
+  [
+   "2026-11-22 04:00",
+   {
+    "sym": "C-BTC-59400-221126",
+    "side": "sell",
+    "orders": 46,
+    "contracts": 387.0,
+    "from_s": 1.71,
+    "to_s": 2.71,
+    "sizes": [
+     1,
+     5,
+     20,
+     300
+    ]
+   }
+  ],
+  [
+   "2026-11-22 04:00",
+   {
+    "sym": "P-BTC-59400-221126",
+    "side": "sell",
+    "orders": 33,
+    "contracts": 374.0,
+    "from_s": 1.95,
+    "to_s": 3.13,
+    "sizes": [
+     1,
+     5,
+     20,
+     300
+    ]
+   }
+  ],
+  [
+   "2026-11-27 18:00",
+   {
+    "sym": "P-BTC-57400-281126",
+    "side": "sell",
+    "orders": 32,
+    "contracts": 1872.0,
+    "from_s": 5.94,
+    "to_s": 7.88,
+    "sizes": [
+     2,
+     6,
+     10,
+     12,
+     16,
+     18,
+     30,
+     48
+    ]
+   }
+  ],
+  [
+   "2026-11-22 07:00",
+   {
+    "sym": "C-BTC-61600-221126",
+    "side": "sell",
+    "orders": 27,
+    "contracts": 386.0,
+    "from_s": 9.84,
+    "to_s": 10.0,
+    "sizes": [
+     2,
+     100,
+     236
+    ]
+   }
+  ],
+  [
+   "2026-11-22 10:00",
+   {
+    "sym": "P-BTC-60400-221126",
+    "side": "buy",
+    "orders": 26,
+    "contracts": 52.0,
+    "from_s": 2.48,
+    "to_s": 3.58,
+    "sizes": [
+     2
+    ]
+   }
+  ],
+  [
+   "2026-11-27 17:00",
+   {
+    "sym": "P-BTC-57400-281126",
+    "side": "sell",
+    "orders": 22,
+    "contracts": 600.0,
+    "from_s": 1.35,
+    "to_s": 2.6,
+    "sizes": [
+     2,
+     5,
+     10,
+     12,
+     16,
+     20,
+     25,
+     30
+    ]
+   }
+  ]
+ ],
+ "biggest_two_leg": [
+  [
+   "2026-11-22 01:00",
+   {
+    "call": "C-BTC-60000-221126",
+    "put": "P-BTC-60000-221126",
+    "side": "buy",
+    "orders": [
+     46,
+     47
+    ],
+    "contracts": [
+     333.0,
+     344.0
+    ],
+    "from_s": 2.81,
+    "to_s": 4.92
+   }
+  ],
+  [
+   "2026-11-22 04:00",
+   {
+    "call": "C-BTC-59400-221126",
+    "put": "P-BTC-59400-221126",
+    "side": "sell",
+    "orders": [
+     46,
+     33
+    ],
+    "contracts": [
+     387.0,
+     374.0
+    ],
+    "from_s": 1.71,
+    "to_s": 3.13
+   }
+  ],
+  [
+   "2026-11-22 04:00",
+   {
+    "call": "C-BTC-59400-221126",
+    "put": "P-BTC-58400-221126",
+    "side": "sell",
+    "orders": [
+     46,
+     11
+    ],
+    "contracts": [
+     387.0,
+     274.0
+    ],
+    "from_s": 1.6,
+    "to_s": 2.96
+   }
+  ],
+  [
+   "2026-11-22 04:00",
+   {
+    "call": "C-BTC-59400-221126",
+    "put": "P-BTC-59200-221126",
+    "side": "sell",
+    "orders": [
+     46,
+     8
+    ],
+    "contracts": [
+     387.0,
+     32.0
+    ],
+    "from_s": 1.71,
+    "to_s": 2.71
+   }
+  ],
+  [
+   "2026-11-22 04:00",
+   {
+    "call": "C-BTC-59600-221126",
+    "put": "P-BTC-59400-221126",
+    "side": "sell",
+    "orders": [
+     13,
+     33
+    ],
+    "contracts": [
+     38.0,
+     374.0
+    ],
+    "from_s": 1.7,
+    "to_s": 3.13
+   }
+  ],
+  [
+   "2026-11-27 18:00",
+   {
+    "call": "C-BTC-61600-281126",
+    "put": "P-BTC-57400-281126",
+    "side": "sell",
+    "orders": [
+     14,
+     32
+    ],
+    "contracts": [
+     209.0,
+     1872.0
+    ],
+    "from_s": 4.64,
+    "to_s": 7.88
+   }
+  ]
+ ],
+ "rows": [
+  {
+   "T": 1795280400000000,
+   "utc": "2026-11-21 17:00",
+   "event_bursts": 5,
+   "event_burst_orders": 47,
+   "event_two_leg_herds": 3,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795287600000000,
+   "utc": "2026-11-21 19:00",
+   "event_bursts": 0,
+   "event_burst_orders": 0,
+   "event_two_leg_herds": 0,
+   "control_bursts_mean": 0.16666666666666666,
+   "control_windows_with_burst": 0.16666666666666666,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795302000000000,
+   "utc": "2026-11-21 23:00",
+   "event_bursts": 0,
+   "event_burst_orders": 0,
+   "event_two_leg_herds": 0,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795305600000000,
+   "utc": "2026-11-22 00:00",
+   "event_bursts": 0,
+   "event_burst_orders": 0,
+   "event_two_leg_herds": 0,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795309200000000,
+   "utc": "2026-11-22 01:00",
+   "event_bursts": 2,
+   "event_burst_orders": 93,
+   "event_two_leg_herds": 1,
+   "control_bursts_mean": 0.16666666666666666,
+   "control_windows_with_burst": 0.16666666666666666,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795312800000000,
+   "utc": "2026-11-22 02:00",
+   "event_bursts": 2,
+   "event_burst_orders": 17,
+   "event_two_leg_herds": 0,
+   "control_bursts_mean": 0.16666666666666666,
+   "control_windows_with_burst": 0.16666666666666666,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795316400000000,
+   "utc": "2026-11-22 03:00",
+   "event_bursts": 0,
+   "event_burst_orders": 0,
+   "event_two_leg_herds": 0,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795320000000000,
+   "utc": "2026-11-22 04:00",
+   "event_bursts": 11,
+   "event_burst_orders": 163,
+   "event_two_leg_herds": 11,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795323600000000,
+   "utc": "2026-11-22 05:00",
+   "event_bursts": 1,
+   "event_burst_orders": 6,
+   "event_two_leg_herds": 0,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795327200000000,
+   "utc": "2026-11-22 06:00",
+   "event_bursts": 3,
+   "event_burst_orders": 36,
+   "event_two_leg_herds": 0,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795330800000000,
+   "utc": "2026-11-22 07:00",
+   "event_bursts": 1,
+   "event_burst_orders": 27,
+   "event_two_leg_herds": 0,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795334400000000,
+   "utc": "2026-11-22 08:00",
+   "event_bursts": 0,
+   "event_burst_orders": 0,
+   "event_two_leg_herds": 0,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795338000000000,
+   "utc": "2026-11-22 09:00",
+   "event_bursts": 2,
+   "event_burst_orders": 12,
+   "event_two_leg_herds": 0,
+   "control_bursts_mean": 0.16666666666666666,
+   "control_windows_with_burst": 0.16666666666666666,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795341600000000,
+   "utc": "2026-11-22 10:00",
+   "event_bursts": 9,
+   "event_burst_orders": 98,
+   "event_two_leg_herds": 9,
+   "control_bursts_mean": 1.8333333333333333,
+   "control_windows_with_burst": 0.5,
+   "control_two_leg_mean": 0.5
+  },
+  {
+   "T": 1795345200000000,
+   "utc": "2026-11-22 11:00",
+   "event_bursts": 8,
+   "event_burst_orders": 52,
+   "event_two_leg_herds": 2,
+   "control_bursts_mean": 0.3333333333333333,
+   "control_windows_with_burst": 0.3333333333333333,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795348800000000,
+   "utc": "2026-11-22 12:00",
+   "event_bursts": 0,
+   "event_burst_orders": 0,
+   "event_two_leg_herds": 0,
+   "control_bursts_mean": 1.5,
+   "control_windows_with_burst": 0.5,
+   "control_two_leg_mean": 0.5
+  },
+  {
+   "T": 1795352400000000,
+   "utc": "2026-11-22 13:00",
+   "event_bursts": 2,
+   "event_burst_orders": 11,
+   "event_two_leg_herds": 1,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795356000000000,
+   "utc": "2026-11-22 14:00",
+   "event_bursts": 1,
+   "event_burst_orders": 5,
+   "event_two_leg_herds": 0,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795359600000000,
+   "utc": "2026-11-22 15:00",
+   "event_bursts": 2,
+   "event_burst_orders": 20,
+   "event_two_leg_herds": 1,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795363200000000,
+   "utc": "2026-11-22 16:00",
+   "event_bursts": 5,
+   "event_burst_orders": 43,
+   "event_two_leg_herds": 4,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795366800000000,
+   "utc": "2026-11-22 17:00",
+   "event_bursts": 2,
+   "event_burst_orders": 26,
+   "event_two_leg_herds": 1,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795370400000000,
+   "utc": "2026-11-22 18:00",
+   "event_bursts": 2,
+   "event_burst_orders": 12,
+   "event_two_leg_herds": 1,
+   "control_bursts_mean": 0.0,
+   "control_windows_with_burst": 0.0,
+   "control_two_leg_mean": 0.0
+  },
+  {
+   "T": 1795798800000000,
+   "utc": "2026-11-27 17:00",
+   "event_bursts": 8,
+   "event_burst_orders": 109,
+   "event_two_leg_herds": 8,
+   "control_bursts_mean": 0.6666666666666666,
+   "control_windows_with_burst": 0.5,
+   "control_two_leg_mean": 0.16666666666666666
+  },
+  {
+   "T": 1795802400000000,
+   "utc": "2026-11-27 18:00",
+   "event_bursts": 8,
+   "event_burst_orders": 108,
+   "event_two_leg_herds": 4,
+   "control_bursts_mean": 1.8333333333333333,
+   "control_windows_with_burst": 0.6666666666666666,
+   "control_two_leg_mean": 1.0
+  }
+ ],
+ "busiest_top_of_hour": {
+  "utc": "2026-11-22 04:00",
+  "trades": 237,
+  "herds_found": [
+   {
+    "u": "BTC",
+    "leg": "P",
+    "strike": 59200.0,
+    "side": "buy",
+    "t_from": 1.7,
+    "t_to": 2.79,
+    "members": 6,
+    "contracts": 106
+   },
+   {
+    "u": "ETH",
+    "leg": "C",
+    "strike": 1660.0,
+    "side": "sell",
+    "t_from": 2.26,
+    "t_to": 3.02,
+    "members": 10,
+    "contracts": 624
+   },
+   {
+    "u": "BTC",
+    "leg": "C",
+    "strike": 60000.0,
+    "side": "buy",
+    "t_from": 1.5,
+    "t_to": 3.13,
+    "members": 25,
+    "contracts": 205
+   },
+   {
+    "u": "ETH",
+    "leg": "P",
+    "strike": 1660.0,
+    "side": "sell",
+    "t_from": 2.36,
+    "t_to": 3.5,
+    "members": 12,
+    "contracts": 1024
+   },
+   {
+    "u": "ETH",
+    "leg": "C",
+    "strike": 1660.0,
+    "side": "buy",
+    "t_from": 2.29,
+    "t_to": 4.18,
+    "members": 6,
+    "contracts": 10
+   },
+   {
+    "u": "ETH",
+    "leg": "P",
+    "strike": 1660.0,
+    "side": "buy",
+    "t_from": 2.49,
+    "t_to": 4.48,
+    "members": 6,
+    "contracts": 10
+   },
+   {
+    "u": "BTC",
+    "leg": "C",
+    "strike": 60800.0,
+    "side": "sell",
+    "t_from": 0.02,
+    "t_to": 0.43,
+    "members": 7,
+    "contracts": 633
+   },
+   {
+    "u": "BTC",
+    "leg": "C",
+    "strike": 60400.0,
+    "side": "sell",
+    "t_from": 1.68,
+    "t_to": 2.89,
+    "members": 12,
+    "contracts": 357
+   },
+   {
+    "u": "BTC",
+    "leg": "P",
+    "strike": 57600.0,
+    "side": "sell",
+    "t_from": 0.08,
+    "t_to": 1.5,
+    "members": 7,
+    "contracts": 538
+   },
+   {
+    "u": "BTC",
+    "leg": "P",
+    "strike": 58400.0,
+    "side": "sell",
+    "t_from": 1.6,
+    "t_to": 3.38,
+    "members": 14,
+    "contracts": 479
+   },
+   {
+    "u": "BTC",
+    "leg": "C",
+    "strike": 59600.0,
+    "side": "sell",
+    "t_from": 1.7,
+    "t_to": 2.67,
+    "members": 13,
+    "contracts": 38
+   },
+   {
+    "u": "BTC",
+    "leg": "C",
+    "strike": 59400.0,
+    "side": "sell",
+    "t_from": 1.71,
+    "t_to": 2.71,
+    "members": 46,
+    "contracts": 387
+   },
+   {
+    "u": "BTC",
+    "leg": "P",
+    "strike": 59400.0,
+    "side": "sell",
+    "t_from": 1.95,
+    "t_to": 3.13,
+    "members": 33,
+    "contracts": 374
+   },
+   {
+    "u": "BTC",
+    "leg": "P",
+    "strike": 59200.0,
+    "side": "sell",
+    "t_from": 2.05,
+    "t_to": 2.38,
+    "members": 8,
+    "contracts": 32
+   }
+  ]
+ }
+}

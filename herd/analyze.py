@@ -100,6 +100,8 @@ def build_events(t0, t1, test):
                 kinds.append(("roll" if m.hour == 12 else "hour", ("opt",) + PERPS))
             if m.hour == 12 and m.minute == 55:
                 kinds.append(("algotest", ("opt",) + PERPS))
+            if m.hour == 13 and m.minute == 1:  # H2, added 2026-11-30: AlgoTest's crypto window opens 6:31 PM IST
+                kinds.append(("algo_open", ("opt",) + PERPS))
             if m.minute in (15, 30, 45):
                 kinds.append(("perp15", PERPS))
         T = int(m.timestamp() * US)
@@ -500,7 +502,7 @@ def write_profile(out, events, probes):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    types = [t for t in ("roll", "algotest", "hour", "test") if any(e["type"] == t for e in events)]
+    types = [t for t in ("roll", "algotest", "algo_open", "hour", "test") if any(e["type"] == t for e in events)]
     if not types:
         return
     fig, axes = plt.subplots(len(types), 4, figsize=(16, 3.2 * len(types)), squeeze=False)

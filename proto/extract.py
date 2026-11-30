@@ -154,7 +154,8 @@ def main():
             elif typ == "all_trades":
                 sym = m.get("symbol", "")
                 if sym in A.PERPS or (sym[:2] in ("C-", "P-") and sym.split("-")[1] in A.UNDER):
-                    trades.append((m.get("timestamp", 0), sym, float(m.get("size", 0)), float(m.get("price", 0))))
+                    taker = "buy" if m.get("buyer_role") == "taker" else "sell" if m.get("seller_role") == "taker" else ""
+                    trades.append((m.get("timestamp", 0), sym, float(m.get("size", 0)), float(m.get("price", 0)), taker))
         print(f"read {fi + 1}/{len(fs)}: {os.path.relpath(path, A.DATA)}", flush=True)
     book_out.close()
 
@@ -182,7 +183,7 @@ def main():
                     row[f"fire_{side}_{q}"] = cf[side][q]
             rows.append(row)
     pd.DataFrame(rows).to_parquet(os.path.join(OUT, "impact_rows.parquet"))
-    pd.DataFrame(trades, columns=["t", "sym", "size", "price"]).to_parquet(os.path.join(OUT, "trades.parquet"))
+    pd.DataFrame(trades, columns=["t", "sym", "size", "price", "taker"]).to_parquet(os.path.join(OUT, "trades.parquet"))
     pd.DataFrame(mids, columns=["t", "sym", "mid"]).to_parquet(os.path.join(OUT, "perp_mid.parquet"))
     json.dump({"t0": t0, "t1": t1, "gaps": gaps}, open(os.path.join(OUT, "span.json"), "w"))
     print(f"rows {len(rows)}, trades {len(trades)}, perp mids {len(mids)}, gaps {len(gaps)}")

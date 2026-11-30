@@ -1,8 +1,8 @@
 # Herdwise: architecture and build plan
 
-Algo Marketplace + Trading Bot · Delta × Techfest 2026 · draft of 27 Nov 2026
+Algo Marketplace + Trading Bot · Delta × Techfest 2026 · version of 30 Nov 2026 (Round 1 submitted)
 
-> Everything here depends on the order-book measurement. The recorder stopped on 23 Nov (laptop reboot) and restarted on 27 Nov, so the final go/no-go read is on 29 Nov, about 7:15 PM IST, using 22, 28 and 29 Nov. A preliminary read on 22 Nov is in section 11.
+> The evidence comes from our recordings of Delta's order books and trades. The preliminary read and the herds caught on the real trade tape are in section 11, and the prototype in section 12. Recording runs until 19 Dec, so the numbers at the hackathon will rest on about three weeks of data.
 
 ## 1. The idea in plain words
 
@@ -232,10 +232,19 @@ Who does what (suggested, by skill):
   - **Cost of the crowd at 5,000 contracts per leg:** BTC books absorb it for free (0.00% extra, same as at ordinary times). Selling an ETH strangle at the hour costs 4.5% of the premium extra, against 3.4% at ordinary times. So it passes the 4% line, but most of that cost is thin ETH books, not the herd itself.
   - By the rules written down in advance, this is a **GO** on hourly ETH options. With 1-2 days of data, treat it as preliminary.
 - **What that means for the pitch:** crowds exist and are easy to see on a chart. Their cost depends on crowd size against depth, not on market makers reacting. BTC books are deep enough for today's crowds, while ETH books already charge about 4% at 5,000 contracts. That is the card's job: show each strategy's crowd cost and capacity before it grows.
-- **Final read:** 29 Nov, about 7:15 PM IST, adding the 28 and 29 Nov herd times.
+- **Herds caught on the real trade tape (added 30 Nov).** Delta's public trades show the taker side (who crossed the spread).
+  - Same-trade bursts appear at 75% of tops of the hour, against 13% of ordinary minutes (24 hours). A burst is 5 or more separate taker orders on one option, same side, within 2 s.
+  - Straddle or strangle herds, where a call burst and a put burst move together on the same side, average 1.9 per top of the hour, against 0.09 per ordinary minute.
+  - The clearest one was on 22 Nov at 01:00 UTC. In about 3.5 s, starting 1.75 s after the hour, 62 separate buy orders hit the BTC 60,000 call and 62 hit the 60,000 put.
+    - Each order was 1, 2, 5 or 10 contracts, and the totals were exactly 440 on each leg.
+    - That is what a copy engine sending one straddle per subscriber looks like. Public data can't name the strategy.
+- **Why 12:55 UTC showed nothing.** AlgoTest's crypto docs allow execution only from 6:31 PM to 5:30 PM IST, with 5:30-6:30 PM IST as a maintenance window.
+  - So the herd time we guessed (12:55 UTC) falls inside the maintenance window.
+  - The window opening, 13:01 UTC, is a new hypothesis. It was written down on 30 Nov before looking at any data and is tested on 1 Dec onward.
+- **Recording:** restarted 30 Nov and running to 19 Dec. The final numbers will use every day up to the hackathon.
 - **Still needed:** subscriber counts and lot sizes on Marketplace strategy cards, to know the real crowd size. 5,000 contracts per leg is our assumption, not a measured number.
 
-## 12. Prototype already built (27 Nov, on 21-22 Nov data)
+## 12. Prototype already built (updated 30 Nov)
 
 A working prototype runs on our recordings of Delta's real order books, with simulated Marketplace and webhook orders. It is a Streamlit demo with the 5 demo moments, plus the crowd forecast and the calibration check.
 
@@ -243,10 +252,15 @@ A working prototype runs on our recordings of Delta's real order books, with sim
 |---|---|
 | Forecast | On simulated subscriber histories (8 strategies, 90 days, one listed on the homepage on day 60), the next firing's crowd is forecast with half the error of "same as yesterday" (9.1 vs 19.9 copies), and 90% of real crowds land inside P10-P90. It follows the homepage surge it never saw in training. |
 | Detect | Hard test: 1,010 orders in 10 s, with decoys on the same strikes, a hidden herd under two strategy names, and a herd 3 s after another. Match score (ARI) 0.99; all 6 true herd legs found, including the hidden herd. 7 small false herds (5-9 orders) where random orders piled up on one strike. |
-| Price | Predicts the cost at the firing from the book 60 s before. On the held-out last 6 hours, the P10-P90 range held the real cost 90% of the time (target 80%). The P50 error was 9% lower than the plain book walk (0.160 vs 0.176 points of premium). |
-| Route | Replayed on 49 recorded hours and half hours. In a 5,000-contract ETH strangle sell, the last members to arrive pay a median 4.4 points of premium more than the first. Herd Route gives everyone one price and saves a median 0.26 points. At 20,000 contracts it saves up to 5.1 points on ETH. On BTC below 5,000 contracts it saves nothing, so the "saving > waiting cost" rule keeps it off. |
+| Detect, real tape | The same finder on Delta's real trades finds same-trade herds at 75% of tops of the hour, against 13% of ordinary minutes (section 11). |
+| Price | Predicts the cost at the firing from the book 60 s before. On held-out later data (22 Nov evening, 27 and 30 Nov), the P10-P90 range held the real cost 91% of the time (target 80%). The P50 error was 7% lower than the plain book walk (0.128 vs 0.137 points of premium), and 10% lower at the top of the hour. |
+| Route | Replayed on 54 recorded hours and half hours, each with 20 random crowds (sizes, arrival order, start time). In a 5,000-contract ETH strangle sell, the last members to arrive lose 2.5 points of premium more than the first (2.1-2.9 across crowds). Herd Route gives everyone one price and saves 0.26 points (0.12-0.57), better in 69% of minutes. At 20,000 contracts it saves 3.8 points on an ETH strangle buy and 0.4-0.5 on BTC strangles. On BTC below 5,000 contracts it saves nothing, so the rule keeps it off. |
+| Live | A "Live now" tab counts Delta's option trades every second from the public feed, with a countdown to the next top of the hour. A button runs Herd Route on today's live books (a dry run: it reads the books every 2 s and simulates the fills). On 30 Nov, a 40,000-contract ETH strangle sell lost 1.8% of the premium against 2.9% for everyone at once. At 5,000 contracts the rule said "send at once": the book was deep enough. |
+| Testnet | `live_route.py --testnet` sends the same IOC child orders to Delta's testnet with a demo-account key. It signs with Delta's clock, since a PC clock off by a few seconds breaks the 5 s signature window, and it refuses any other host. It is not run yet: it needs the team's demo-account key. |
 
-Not built yet: live order sending on Delta's testnet (planned for the 72 hours). The forecast runs on simulated histories until Delta's real ones are available. The router assumes liquidity comes back 5 s after our own orders take it; public data can't measure that. A 95-second walkthrough video and a demo script with judge Q&A come with the prototype.
+Correction: the Round 1 deck says 4.4 points for the first-to-last gap. That figure came from 49 minutes and a single random crowd whose leftover lots formed one big order. With 20 random crowds and 54 minutes it is 2.5 points (2.1-2.9). Use 2.5 from now on.
+
+Not built yet: running the testnet orders with a real demo-account key. The forecast runs on simulated histories until Delta's real ones are available. The router assumes liquidity comes back 5 s after our own orders take it; public data can't measure that. The prototype comes with a walkthrough video and a demo script with judge Q&A.
 
 ## Words used here
 
