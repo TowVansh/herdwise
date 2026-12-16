@@ -273,4 +273,4 @@ Not built yet: running the testnet orders with a real demo-account key. The fore
 
 ---
 
-*Architecture direction and fairness rules: Suvansh. Write-up, order-book recorder, analysis and prototype code: Claude Code (Anthropic's AI coding agent).*
+*Architecture direction and fairness rules: Suvansh.*

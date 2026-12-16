@@ -1,0 +1,11 @@
+.git
+**/__pycache__
+**/*.pyc
+herd/data
+proto/data
+proto/out/shots
+proto/out/*.mp4
+proto/out/*.parquet
+proto/out/video_tmp
+docs
+tools

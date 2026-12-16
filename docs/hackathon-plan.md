@@ -63,4 +63,4 @@ Already working:
 
 ---
 
-*Architecture direction and fairness rules: Suvansh. Write-up, recorder, analysis and prototype code: Claude Code (Anthropic's AI coding agent).*
+*Architecture direction and fairness rules: Suvansh.*
