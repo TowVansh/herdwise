@@ -856,8 +856,10 @@ Render blueprint and a Dockerfile.
 Since then, on the working branch: the iceberg option (4 new tests, 19 in all), a 2-page README, and
 `docs/deploy.md`.
 
+**Live app:** https://guardian-cm4u.onrender.com/ (Render, free plan). It sleeps after 15 idle minutes, so open it
+a minute before judges do.
+
 **Open items at the time of writing:**
-- Deploy (`docs/deploy.md`), and put the live link in the README.
 - Create the demo-account API key with trading permission, and whitelist the server's IP if Delta asks.
 - Set `DELTA_TESTNET_KEY` and `DELTA_TESTNET_SECRET` on the host.
 - Give the judges access to the repository.
