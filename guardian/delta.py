@@ -137,12 +137,15 @@ class Delta:
                                                       "start": int(start), "end": int(end)})
 
     # ------------------------------------------------------------------ authenticated (testnet only)
-    async def place_order(self, product_id, size, side, limit_price=None, tif="ioc", reduce_only=False, client_id=None):
+    async def place_order(self, product_id, size, side, limit_price=None, tif="ioc", reduce_only=False, client_id=None,
+                          post_only=False):
         body = {"product_id": int(product_id), "size": int(size), "side": side,
                 "order_type": "limit_order" if limit_price is not None else "market_order"}
         if limit_price is not None:
             body["limit_price"] = str(limit_price)
             body["time_in_force"] = tif
+        if post_only:
+            body["post_only"] = True  # rests in the book or is rejected: never takes liquidity
         if reduce_only:
             body["reduce_only"] = True
         if client_id:
@@ -156,6 +159,9 @@ class Delta:
         if limit_price is not None:
             body["limit_price"] = str(limit_price)
         return await self._send("PUT", "/v2/orders", body=body, auth=True)
+
+    async def get_order(self, order_id):
+        return await self._send("GET", f"/v2/orders/{int(order_id)}", auth=True)
 
     async def cancel_order(self, order_id, product_id):
         return await self._send("DELETE", "/v2/orders", body={"id": int(order_id), "product_id": int(product_id)},

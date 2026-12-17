@@ -52,6 +52,13 @@ Guardian gives every copy the same share at the same limit, and never chases: wh
 A block is per firing and only when the crowd is far over capacity. Capped at capacity, the strategy still trades,
 and the panel shows the fees Delta earns there. Subscribers who keep their returns keep trading next month.
 
+**"What about iceberg orders?"**
+Delta's order API has no iceberg flag (we checked its API schema), so Guardian builds one: under Execution rules,
+"Iceberg" rests the part over capacity as post-only tips, no worse than the limit, a fifth shown at a time and
+refreshed as each fills, for up to 20 s, then cancels the rest. It pays no spread and hides the crowd's size, but it
+fills only if someone trades against it, which is why clips are the default: copy traders expect to trade at the
+firing. In a simulation, a resting tip counts as filled only from real Delta trades at or through its price.
+
 **"Why hedge with the perpetual?"**
 Its book is far deeper than any option's, so a few contracts of delta cost almost nothing. Guardian sizes the hedge
 on the real fills, only for the unmatched part of the legs.

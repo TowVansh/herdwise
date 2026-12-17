@@ -397,6 +397,11 @@ function renderDecision(r) {
     }
     if (a.kind === "hedge") return h("tr", {}, h("td", {}, "after fills"), h("td", {}, h("span", { class: "tag hedge" }, a.side)), h("td", { class: "r" }, "~" + fmt.n(a.size)),
       h("td", {}, a.symbol), h("td", { class: "muted" }, "flattens the unmatched delta; sized on the real fills"));
+    if (a.kind === "iceberg") {
+      const lim = `${a.side === "sell" ? "≥" : "≤"} ${fmt.price(+a.limit_price.toFixed(4))} (${fmt.pct(a.allow_pct)} from fair) · rests, post-only, pays no spread`;
+      return h("tr", {}, h("td", {}, `now → +${a.window_s} s`), h("td", {}, h("span", { class: "tag iceberg" }, `${a.side} · iceberg`)),
+        h("td", { class: "r" }, `${fmt.n(a.size)} (${fmt.n(a.tip)} shown)`), h("td", {}, a.symbol), h("td", {}, lim));
+    }
     if (a.kind === "cancel") return h("tr", {}, h("td", {}, "–"), h("td", {}, h("span", { class: "tag cancel" }, "not sent")), h("td", { class: "r" }, fmt.n(a.size)),
       h("td", {}, a.symbol), h("td", { class: "muted" }, "over capacity inside your limit"));
     return h("tr", {}, h("td", { colspan: 5 }, a.text));
@@ -404,7 +409,9 @@ function renderDecision(r) {
   $("#plan").replaceChildren(h("h4", {}, "Plan: what Guardian will send through Delta's API"),
     h("div", { class: "scroll-x" }, h("table", { class: "plan-table" }, h("thead", {}, h("tr", {}, h("th", {}, "When"), h("th", {}, "Side"), h("th", { style: "text-align:right" }, "Contracts"), h("th", {}, "Contract"), h("th", {}, "Price limit"))),
       h("tbody", {}, rows))),
-    r.decision === "BLOCK" ? null : h("div", { class: "hint" }, "Every option order is a limit order, immediate or cancel: it fills inside the limit or not at all, so no copy ever pays more than the trader allowed."));
+    r.decision === "BLOCK" ? null : h("div", { class: "hint" }, r.actions.some((a) => a.kind === "iceberg")
+      ? "Every option order is a limit order inside the trader's limit: clips are immediate or cancel; iceberg tips rest post-only (they never cross the spread) and whatever hasn't filled after the window is cancelled. No copy ever pays more than the trader allowed."
+      : "Every option order is a limit order, immediate or cancel: it fills inside the limit or not at all, so no copy ever pays more than the trader allowed."));
   const c = r.model.check || {};
   $("#model-note").textContent = `How it decided: ${r.model.name}, trained on ${r.model.trained_on}. On held-out data (${r.model.test || "later hours"}), ` +
     `the P10-P90 range held ${fmt.pct(c.coverage_p10_p90, 0)} of real costs and its P50 error was ${c.mae_model_p50 != null ? c.mae_model_p50.toFixed(3) : "–"} points vs ` +

@@ -240,3 +240,93 @@ def test_simulated_run_fills_and_hedges(impact):
     assert filled[0] != filled[1]
     assert run.hedge and run.hedge["side"] == "sell"
     assert any("Hedge" in e["text"] for e in run.events)
+
+
+# ------------------------------------------------------------------ the iceberg
+def test_resize_can_rest_the_rest_as_an_iceberg(impact):
+    r, _ = run_decide(impact, FakeMarket(), copies=400, copy_size=50, max_cost_pct=3, rest="iceberg")
+    assert r["decision"] == "RESIZE" and "iceberg" in r["headline"]
+    now = {a["symbol"]: a["size"] for a in r["actions"] if a["kind"] == "order"}
+    ice = [a for a in r["actions"] if a["kind"] == "iceberg"]
+    assert len(ice) == 2 and all(a["clip"] == 1 for a in r["actions"] if a["kind"] == "order")
+    for a in ice:
+        assert a["size"] == 100 - now[a["symbol"]]                 # the rest of the trader's order, nothing more
+        assert a["tip"] == -(-a["size"] // 5) and a["window_s"] == 20
+
+
+def test_passive_price_never_crosses_and_respects_the_limit():
+    from guardian.execute import passive_price
+    bids, asks = [(10.00, 5)], [(10.50, 5)]
+    assert passive_price("sell", bids, asks, 9.80, 0.05) == (pytest.approx(10.45), True)    # one tick better: first in line
+    assert passive_price("sell", bids, [(10.05, 5)], 9.80, 0.05) == (pytest.approx(10.05), False)  # 1-tick spread: join
+    assert passive_price("sell", bids, asks, 10.60, 0.05) == (pytest.approx(10.60), False)  # never below the limit
+    assert passive_price("buy", bids, asks, 10.80, 0.05) == (pytest.approx(10.05), True)
+    assert passive_price("buy", bids, asks, 9.90, 0.05) == (pytest.approx(9.90), False)     # never above the limit
+
+
+class TradesProd(FakeProd):
+    """Delta India's public tape, as the simulation reads it: real trades after the tip was posted."""
+    offset_s = 0.0
+
+    def __init__(self, market, rows):
+        super().__init__(market)
+        self.rows = rows
+
+    async def trades(self, symbol):
+        return self.rows
+
+
+def test_simulated_iceberg_fills_only_from_real_trades_at_or_through_its_price():
+    m = FakeMarket()
+    later, earlier = int((time.time() + 5) * US), int((time.time() - 60) * US)
+    rows = [{"timestamp": later, "price": "12.11", "size": "7", "buyer_role": "taker"},     # hits our ask: counts
+            {"timestamp": later, "price": "12.20", "size": "50", "seller_role": "taker"},   # wrong side
+            {"timestamp": later, "price": "12.00", "size": "50", "buyer_role": "taker"},    # below our price
+            {"timestamp": earlier, "price": "12.50", "size": "50", "buyer_role": "taker"}]  # before we posted
+    ex = Executor(TradesProd(m, rows), Delta(TESTNET), m, time_scale=0.01)
+    run = type("R", (), {"id": "t", "calls": [], "error": None, "log": lambda *a, **k: None})()
+    f = {"asked": 0, "filled": 0, "cost": 0.0, "mid_sum": 0.0, "orders": []}
+    a = {"size": 30, "tip": 10, "window_s": 20, "allow_pct": 0.03}
+    venue = {"symbol": "P-ETH-1340-171226", "product_id": 1, "tick": 0.01}
+    asyncio.run(ex._iceberg_leg(run, a, venue, f, "sell"))
+    assert f["filled"] == 7 and f["rested"] == 30 and f["rested_filled"] == 7
+    assert f["orders"][0]["limit"] == pytest.approx(12.11)       # one tick inside the 11.88 / 12.12 market
+    assert run.calls[0]["body"]["post_only"] is True and run.calls[0]["host"] == "simulation, not sent"
+
+
+class FakeTestnet:
+    """A testnet account: the first tip fills while resting, the second fills 3 of 10, then the window ends."""
+    can_trade = True
+
+    def __init__(self, market):
+        self.market, self.placed, self.cancelled, self.n = market, [], [], 0
+
+    async def book(self, symbol):
+        return await FakeProd(self.market).book(symbol)
+
+    async def place_order(self, product_id, size, side, **kw):
+        self.n += 1
+        self.placed.append(kw | {"size": size, "side": side})
+        return {"id": self.n, "state": "open", "size": size, "unfilled_size": size}
+
+    async def get_order(self, oid):
+        if oid == 1:
+            return {"id": 1, "state": "closed", "size": 10, "unfilled_size": 0, "average_fill_price": "12.11"}
+        return {"id": oid, "state": "open", "size": 10, "unfilled_size": 7, "average_fill_price": "12.11"}
+
+    async def cancel_order(self, oid, product_id):
+        self.cancelled.append(oid)
+        return {"id": oid, "state": "cancelled", "size": 10, "unfilled_size": 7, "average_fill_price": "12.11"}
+
+
+def test_testnet_iceberg_rests_post_only_tips_and_cancels_the_rest():
+    m = FakeMarket()
+    tn = FakeTestnet(m)
+    ex = Executor(FakeProd(m), tn, m, time_scale=0.01)
+    run = type("R", (), {"id": "t", "calls": [], "error": None, "log": lambda *a, **k: None})()
+    f = {"asked": 0, "filled": 0, "cost": 0.0, "mid_sum": 0.0, "orders": []}
+    a = {"size": 30, "tip": 10, "window_s": 20, "allow_pct": 0.03}
+    asyncio.run(ex._iceberg_leg(run, a, {"symbol": "P-ETH-1340-171226", "product_id": 1, "tick": 0.01}, f, "sell"))
+    assert all(p["post_only"] is True and p["tif"] == "gtc" for p in tn.placed)
+    assert len(tn.placed) == 2 and tn.cancelled == [2]               # the second tip didn't fill in time
+    assert f["filled"] == 13 and f["rested_filled"] == 13
