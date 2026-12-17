@@ -48,11 +48,11 @@ const fmt = {
 };
 
 const PRESETS = [
-  { label: "Hourly ETH strangle · 400 copies", o: { u: "ETH", structure: "strangle", side: "sell", size: 100, copies: 400, copy_size: 50, timing: "herd", max_cost_pct: 2, thin: "none", legs: "equal", rest: "slice" } },
-  { label: "Strategy goes viral · 2,000 copies", o: { u: "ETH", structure: "strangle", side: "sell", size: 100, copies: 2000, copy_size: 50, timing: "herd", max_cost_pct: 2, thin: "none", legs: "equal", rest: "slice" } },
-  { label: "Market maker pulls the calls", o: { u: "ETH", structure: "strangle", side: "sell", size: 100, copies: 400, copy_size: 50, timing: "herd", max_cost_pct: 2, thin: "call", depth_pct: 4, legs: "hedge", rest: "slice" } },
+  { label: "Hourly ETH strangle · 400 copies", o: { u: "ETH", structure: "strangle", side: "sell", size: 100, copies: 400, copy_size: 50, timing: "herd", max_cost_pct: 3, thin: "none", legs: "equal", rest: "slice" } },
+  { label: "Strategy goes viral · 2,000 copies", o: { u: "ETH", structure: "strangle", side: "sell", size: 100, copies: 2000, copy_size: 50, timing: "herd", max_cost_pct: 3, thin: "none", legs: "equal", rest: "slice" } },
+  { label: "Market maker pulls the calls", o: { u: "ETH", structure: "strangle", side: "sell", size: 100, copies: 400, copy_size: 50, timing: "herd", max_cost_pct: 3, thin: "call", depth_pct: 4, legs: "hedge", rest: "slice" } },
   { label: "BTC straddle buyers · 1,500 copies", o: { u: "BTC", structure: "straddle", side: "buy", size: 50, copies: 1500, copy_size: 60, timing: "herd", max_cost_pct: 1.5, thin: "none", legs: "equal", rest: "slice" } },
-  { label: "Quiet minute, on its own", o: { u: "ETH", structure: "strangle", side: "sell", size: 100, copies: 0, copy_size: 50, timing: "now", max_cost_pct: 2, thin: "none", legs: "equal", rest: "slice" } },
+  { label: "Quiet minute, on its own", o: { u: "ETH", structure: "strangle", side: "sell", size: 100, copies: 0, copy_size: 50, timing: "now", max_cost_pct: 3, thin: "none", legs: "equal", rest: "slice" } },
 ];
 
 const state = { result: null, live: null, liveAt: 0, status: null, run: null, runTimer: null, evidence: null, journal: [] };
@@ -114,7 +114,7 @@ async function loadExpiries() {
   try {
     const rows = await (await fetch(`/api/expiries?u=${radio("u")}`)).json();
     const sel = $("#expiry"), keep = sel.value;
-    sel.replaceChildren(h("option", { value: "" }, "Next daily (1 h+ left)"));
+    sel.replaceChildren(h("option", { value: "" }, "Next daily (12 h+ left)"));
     for (const r of rows) {
       const d = r.code;
       sel.append(h("option", { value: d }, `${d.slice(0, 2)}/${d.slice(2, 4)} 12:00 UTC · ${r.hours_left.toFixed(1)} h left`));

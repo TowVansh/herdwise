@@ -16,7 +16,7 @@ Every subscriber's backtest assumed they traded alone; live, the last copies fil
 ## The trader's journey
 
 1. **The order.** A Marketplace strategy fires at the top of the hour: say, sell an ETH strangle, 100 contracts per
-   leg, with 400 other copies. The trader sets the worst price they accept (for example 2% from fair price).
+   leg, with 400 other copies. The trader sets the worst price they accept (3% from fair price by default).
 2. **What Guardian detects, live from Delta India.** Both legs' books, greeks and IV, the perpetual's book, option
    trades per second, herds on the public tape, and the countdown to the firing.
 3. **What the AI predicts.** The cost of the whole crowd at the firing (P10/P50/P90), what the last copies would pay,

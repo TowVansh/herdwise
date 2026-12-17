@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
 PERP = {"BTC": "BTCUSD", "ETH": "ETHUSD"}
+MIN_HOURS_LEFT = 12.0  # default expiry: the next daily one with at least this long to go
 
 
 def daily_expiries(now, n=3):
@@ -95,8 +96,10 @@ class Market:
         exps = await self.expiries(u)
         if not exps:
             raise ValueError(f"no daily {u} options listed")
-        if expiry is None:  # the next daily expiry with at least an hour left, as a copy-trading bot would pick
-            expiry = next((e["code"] for e in exps if e["hours_left"] >= 1.0), exps[0]["code"])
+        if expiry is None:
+            # The next daily expiry with at least 12 hours left. Closer to expiry these options are nearly worthless,
+            # so the bid-ask spread alone is 10-20% of the premium and every order would be blocked on the spread.
+            expiry = next((e["code"] for e in exps if e["hours_left"] >= MIN_HOURS_LEFT), exps[-1]["code"])
         rows = {s: t for s, t in tick.items() if s.split("-")[1] == u and s.endswith("-" + expiry)}
         if not rows:
             raise ValueError(f"no {u} options for expiry {expiry}")

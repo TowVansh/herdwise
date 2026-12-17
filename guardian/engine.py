@@ -36,7 +36,7 @@ class OrderIn:
     copies: int = 400          # other subscribers sending the same order at the same second
     copy_size: int = 50        # their average contracts per leg
     timing: str = "herd"       # "herd": fires with the strategy at the top of the hour; "now": on its own, right now
-    max_cost_pct: float = 2.0  # most the trader will pay vs the fair price (mid), % of premium
+    max_cost_pct: float = 3.0  # most the trader will pay vs the fair price (mid), % of premium
     rest: str = "slice"        # the part over capacity: "slice" into later clips, or "drop"
     legs: str = "equal"        # legs that can't fill evenly: "equal" (resize both) or "hedge" (fill each, hedge the gap)
     width_pct: float = 2.5     # strangle: strikes this far from spot

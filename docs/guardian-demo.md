@@ -10,6 +10,7 @@ shows, not the numbers below.
   - **Orders · Delta testnet · own API key** should be green. If it says "simulation", the server has no testnet
     key: set `DELTA_TESTNET_KEY` and `DELTA_TESTNET_SECRET` on the host and restart.
 - Press **Close all positions** so the testnet account starts flat.
+- Guardian trades the next daily expiry with at least 12 hours left. Closer to expiry the options are nearly worthless and the spread alone breaks any normal limit.
 - If you can choose the slot, start at about **:55**, so you can arm an order for :00 during the demo.
 - Backup: the same app runs locally (`uvicorn guardian.app:app`). On a projector, use the **Light** toggle.
 
@@ -18,7 +19,7 @@ shows, not the numbers below.
 | # | Do | Say |
 |---|---|---|
 | 1 | Point at the header and the "Why we trust the model" panel | "On Delta's real tape, same-trade herds hit 75% of tops of the hour, against 13% of ordinary minutes. That's copy trading: hundreds of subscribers sending the same order in the same second. Their backtests assumed they traded alone." |
-| 2 | Preset **Hourly ETH strangle · 400 copies** | "Riya follows a strategy that sells an ETH strangle every hour. This is her order: 100 contracts a leg, with 400 other copies, and she accepts at most 2% from fair price." |
+| 2 | Preset **Hourly ETH strangle · 400 copies** | "Riya follows a strategy that sells an ETH strangle every hour. This is her order: 100 contracts a leg, with 400 other copies, and she accepts at most 3% from fair price." |
 | 3 | Section 2: tiles, cost chart, leg meters | "Guardian reads both legs' live books on Delta India, and the live trade tape on the right. The model prices the whole crowd. On average it costs this much, but the last copies pay this much. Each meter shows how much of the book inside her limit the crowd uses." |
 | 4 | Section 3 | "Decision and reasons. The AI only prices; fixed rules decide. Here every copy gets the same share now, and the rest goes in clips five seconds apart. Each order is a limit order inside her limit." |
 | 5 | **Send with Guardian** | "These are real orders on Delta's testnet, signed with our key: watch them fill clip by clip. Then she gets a brief: what happened, what Guardian did, and why." |
