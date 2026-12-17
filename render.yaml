@@ -1,0 +1,16 @@
+# Render blueprint (render.com > New > Blueprint > this repository). The free plan sleeps after 15 idle minutes,
+# so open the app a minute before the judges do. Hugging Face Spaces (deploy/huggingface) stays awake longer.
+services:
+  - type: web
+    name: guardian
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/status
+    envVars:
+      - key: PORT
+        value: "7860"
+      - key: DELTA_TESTNET_KEY
+        sync: false
+      - key: DELTA_TESTNET_SECRET
+        sync: false

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guardian · a crowd-aware order guard for Delta Exchange (prototype)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23338ced'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.5 8.6-8 11-4.5-2.4-8-6-8-11V9z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2.5l7.5 2.8v5.6c0 4.8-3.3 8.3-7.5 10.6-4.2-2.3-7.5-5.8-7.5-10.6V5.3z" fill="#fff"/><path d="M8.3 12.2l2.6 2.6 4.9-5.3" stroke="#338ced" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div>
+      <h1>Guardian <span class="proto-tag">prototype for Delta Exchange</span></h1>
+      <p>Checks every copy-trade order against the herd before it reaches Delta's order book</p>
+    </div>
+  </div>
+  <div class="chips">
+    <span class="chip" id="chip-data"><i class="dot"></i><span>Live data</span><b>Delta India</b></span>
+    <span class="chip" id="chip-orders"><i class="dot"></i><span>Orders</span><b>…</b></span>
+    <span class="chip"><span>Delta clock</span><b id="clock" class="countdown">--:--:--</b></span>
+    <span class="chip"><span>Next herd time</span><b id="next-herd" class="countdown">--:--</b></span>
+    <button class="theme-toggle" id="theme" type="button">Light</button>
+  </div>
+</header>
+
+<main>
+  <!-- 1 -------------------------------------------------------------- the trader's order -->
+  <section class="card" id="order" aria-labelledby="h-order">
+    <header><h2 id="h-order"><span class="step">1</span> Your order</h2><span class="muted small">a Marketplace copy, fired at the top of the hour</span></header>
+    <div class="presets" id="presets" aria-label="Scenarios"></div>
+    <form id="form" autocomplete="off">
+      <div class="row2">
+        <div class="field"><span class="label">Coin</span>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="u" value="ETH" checked><span>ETH</span></label>
+            <label><input type="radio" name="u" value="BTC"><span>BTC</span></label>
+          </div></div>
+        <div class="field"><span class="label">Structure</span>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="structure" value="strangle" checked><span>Strangle</span></label>
+            <label><input type="radio" name="structure" value="straddle"><span>Straddle</span></label>
+          </div></div>
+      </div>
+      <div class="field"><span class="label">Side</span>
+        <div class="seg side" role="radiogroup">
+          <label><input type="radio" name="side" value="sell" checked><span>Sell</span></label>
+          <label><input type="radio" name="side" value="buy"><span>Buy</span></label>
+        </div></div>
+      <div class="field"><label for="size">Your size <b><span id="size-v">100</span> contracts per leg</b></label>
+        <input type="number" id="size" name="size" min="1" max="2000" step="1" value="100"></div>
+      <div class="field"><label for="copies">Copies of this order at the same second <b id="copies-v">400</b></label>
+        <input type="range" id="copies" name="copies" min="0" max="4000" step="50" value="400">
+        <div class="hint">Other subscribers of the strategy. Only Delta knows the real number; we set it here.</div></div>
+      <div class="field"><label for="copy_size">Their average size <b><span id="copy_size-v">50</span> contracts per leg</b></label>
+        <input type="range" id="copy_size" name="copy_size" min="1" max="200" step="1" value="50"></div>
+      <div class="field"><span class="label">When it goes out</span>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="timing" value="herd" checked><span>With the herd · <span id="herd-hh">:00</span></span></label>
+          <label><input type="radio" name="timing" value="now"><span>Now, on its own</span></label>
+        </div></div>
+      <div class="field"><label for="max_cost_pct">Worst price you accept <b><span id="max_cost_pct-v">3.0</span>% from fair price</b></label>
+        <input type="range" id="max_cost_pct" name="max_cost_pct" min="0.5" max="6" step="0.1" value="3.0">
+        <div class="hint">Per contract, as a share of the premium. Fair price = the mid of Delta's book.</div></div>
+      <div class="field"><span class="label">Market scenario</span>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="thin" value="none" checked><span>Live book</span></label>
+          <label><input type="radio" name="thin" value="both"><span>Thin book</span></label>
+          <label><input type="radio" name="thin" value="call"><span>Calls pulled</span></label>
+        </div>
+        <div id="depth-wrap" class="hidden" style="margin-top:8px">
+          <label for="depth_pct" class="small muted" style="display:flex;justify-content:space-between">Depth left <b><span id="depth_pct-v">20</span>% of today's</b></label>
+          <input type="range" id="depth_pct" name="depth_pct" min="2" max="100" step="1" value="20">
+        </div></div>
+      <details class="more">
+        <summary>Execution rules</summary>
+        <div class="field"><span class="label">Part over capacity</span>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="rest" value="slice" checked><span>Send in clips</span></label>
+            <label><input type="radio" name="rest" value="drop"><span>Drop it</span></label>
+          </div></div>
+        <div class="field"><span class="label">Legs that can't fill evenly</span>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="legs" value="equal" checked><span>Keep legs equal</span></label>
+            <label><input type="radio" name="legs" value="hedge"><span>Fill each, hedge</span></label>
+          </div></div>
+        <div class="row2">
+          <div class="field"><label for="expiry">Expiry</label><select id="expiry" name="expiry"><option value="">Next daily</option></select></div>
+          <div class="field"><label for="width_pct">Strangle width <b><span id="width_pct-v">2.5</span>%</b></label>
+            <input type="range" id="width_pct" name="width_pct" min="1" max="6" step="0.5" value="2.5"></div>
+        </div>
+      </details>
+    </form>
+    <div class="send-row">
+      <button class="btn primary wide" id="send" type="button">Send with Guardian</button>
+      <button class="btn wide" id="arm" type="button">Arm for the top of the hour</button>
+    </div>
+    <div class="hint" id="send-note" style="margin-top:6px"></div>
+  </section>
+
+  <!-- 2 -------------------------------------------------------------- what Guardian sees -->
+  <section class="card" id="sees" aria-labelledby="h-sees">
+    <header><h2 id="h-sees"><span class="step">2</span> What Guardian sees</h2>
+      <div class="flow" aria-label="How Guardian works"><span class="f">Detect the herd</span><span class="arr">→</span><span class="f">Price the crowd (AI)</span><span class="arr">→</span><span class="f">Decide (fixed rules)</span><span class="arr">→</span><span class="f">Act on Delta's API</span></div></header>
+    <div class="tiles" id="tiles"></div>
+    <div class="charts">
+      <div class="chart-box">
+        <h3>What the crowd pays, by crowd size</h3>
+        <div class="sub" id="cost-sub">Model on Delta's live book for this order's legs</div>
+        <div class="legend" id="cost-legend"></div>
+        <div id="cost-chart"></div>
+        <details class="table-view"><summary>Show as a table</summary><div id="cost-table"></div></details>
+      </div>
+      <div class="chart-box">
+        <h3>Delta's option trades, live</h3>
+        <div class="sub" id="live-sub">Trades per second on the next daily expiries, strikes within 3% of spot</div>
+        <div class="legend" id="live-legend"></div>
+        <div id="live-chart"></div>
+        <div class="section-title" style="margin-top:8px">Herds on the tape · 5+ orders, same option and side, within 2 s · orders · contracts · seconds</div>
+        <ul class="herd-list" id="herds"></ul>
+      </div>
+    </div>
+    <div class="legs" id="legs"></div>
+  </section>
+
+  <!-- 3 -------------------------------------------------------------- decision -->
+  <section class="card" id="decision" aria-labelledby="h-decision" aria-live="polite">
+    <header><h2 id="h-decision"><span class="step">3</span> Guardian's decision</h2><span class="muted small" id="decided-at"></span></header>
+    <div id="verdict" class="empty">Reading Delta's live books…</div>
+    <ul class="why" id="why"></ul>
+    <div class="plan" id="plan"></div>
+    <div class="model-note" id="model-note"></div>
+  </section>
+
+  <!-- 4 -------------------------------------------------------------- action -->
+  <section class="card" id="action" aria-labelledby="h-action">
+    <header><h2 id="h-action"><span class="step">4</span> Action on Delta and the trader's brief</h2><span class="muted small" id="run-state"></span></header>
+    <div class="action-grid">
+      <div>
+        <div id="mode-banner"></div>
+        <ul class="events" id="events"><li class="empty" style="display:block">Press <b>Send with Guardian</b>. Guardian decides again on the freshest books, then sends the orders through Delta's API with the team's own key.</li></ul>
+        <details class="table-view" id="calls-wrap"><summary>API calls made in this run</summary><div id="calls"></div></details>
+      </div>
+      <div>
+        <div class="section-title">Fills</div>
+        <div id="fills"><div class="empty">No orders yet.</div></div>
+        <div class="section-title" style="margin-top:12px">Brief for the trader</div>
+        <ol class="brief" id="brief"><li class="muted">Appears when the run ends.</li></ol>
+        <div class="section-title" style="margin-top:12px; display:flex; justify-content:space-between; align-items:center">
+          <span>Testnet account</span><button class="btn" id="close-all" type="button" style="padding:4px 10px;font-size:12px">Close all positions</button></div>
+        <div id="account"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- value ------------------------------------------------------------- -->
+  <section class="card" id="value" aria-labelledby="h-value">
+    <header><h2 id="h-value">Value for Delta</h2>
+      <span class="inline-input">Strategy fires <input type="number" id="firings" min="1" max="1440" value="24"> times a day</span></header>
+    <div class="value-grid" id="value-tiles"></div>
+    <ul class="story" id="story"></ul>
+  </section>
+
+  <div id="bottom">
+  <!-- evidence ---------------------------------------------------------- -->
+  <section class="card" id="evidence" aria-labelledby="h-evidence">
+    <header><h2 id="h-evidence">Why we trust the model</h2></header>
+    <ul class="facts" id="facts"></ul>
+  </section>
+
+  <!-- journal ----------------------------------------------------------- -->
+  <section class="card" id="journal" aria-labelledby="h-journal">
+    <header><h2 id="h-journal">Journal</h2><span class="muted small">every decision Guardian acted on, newest first</span></header>
+    <div id="journal-table"><div class="empty">Nothing sent yet.</div></div>
+  </section>
+  </div>
+</main>
+<footer>
+  Guardian is a hackathon prototype for the Delta Exchange × Techfest Algo Trading Innovation Challenge. It is not Delta's software.
+  Live data: Delta India public API. Orders: Delta's testnet (demo money), with the team's own API key.
+  The impact model was trained on Delta's recorded order books (Herdwise, Round 1).
+</footer>
+<div id="tooltip" class="tooltip" role="status" hidden></div>
+<script src="/static/app.js" type="module"></script>
+</body>
+</html>
