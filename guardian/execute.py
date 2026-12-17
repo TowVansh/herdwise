@@ -7,6 +7,12 @@ unmatched delta on the perpetual (the HEDGE action), whatever the plan said, so 
 
 Without a testnet key the same steps run against Delta India's live book as a simulation, clearly labelled: nothing
 is sent and nothing is filled.
+
+Iceberg: Delta's order API has no iceberg or display-size option, so Guardian builds one: post-only limit orders, one
+small tip at a time, each placed once the previous one has filled, no worse than the trader's limit, for up to 20 s;
+then the rest is cancelled. In a simulation a resting tip counts as filled only by real trades printed on Delta India
+after it was posted, at or through its price (through it, when it joined others at the same price rather than
+improving the best price).
 """
 import asyncio
 import math
@@ -15,6 +21,7 @@ import uuid
 from datetime import datetime, timezone
 
 from .engine import gap_delta
+from .feed import _taker
 from .model import walk
 
 MAX_RUNS = 3
@@ -24,6 +31,19 @@ HEDGE_SLIP = 0.003  # the hedge's price limit: 0.3% through the perp's best pric
 def round_tick(px, tick, up):
     n = px / tick
     return round((math.ceil(n - 1e-9) if up else math.floor(n + 1e-9)) * tick, 10)
+
+
+def passive_price(side, bids, asks, limit, tick):
+    """Where a resting order waits: never crossing the book, never worse than the limit, and one tick better than the
+    best price on its own side when the spread leaves room (then it is first in the queue). Returns (price, improved)."""
+    bb, ba = bids[0][0], asks[0][0]
+    if side == "sell":
+        p = ba - tick if ba - tick > bb + 1e-12 else ba
+        p = round_tick(max(p, limit), tick, up=True)
+        return p, p < ba - 1e-12
+    p = bb + tick if bb + tick < ba - 1e-12 else bb
+    p = round_tick(min(p, limit), tick, up=False)
+    return p, p > bb + 1e-12
 
 
 class Run:
@@ -186,6 +206,10 @@ class Executor:
                     await asyncio.sleep(wait)
                 await asyncio.gather(*[self._clip_leg(run, a, venues[a["symbol"]], fills[a["symbol"]], o["side"])
                                        for a in clip])
+            icebergs = [a for a in r["actions"] if a["kind"] == "iceberg"]
+            if icebergs:
+                await asyncio.gather(*[self._iceberg_leg(run, a, venues[a["symbol"]], fills[a["symbol"]], o["side"])
+                                       for a in icebergs])
             for a in r["actions"]:
                 if a["kind"] == "cancel":
                     run.log("cancel", a["text"])
@@ -237,6 +261,117 @@ class Executor:
                          (f" · order #{oid}" if oid else ""), symbol=venue["symbol"], filled=filled, avg=avg,
                 limit=limit, order_id=oid)
 
+    # ------------------------------------------------------------------ the iceberg
+    async def _iceberg_leg(self, run, a, venue, f, side):
+        """Rest a["size"] contracts in the book, one tip of a["tip"] at a time, for up to a["window_s"] seconds."""
+        deadline = time.time() + a["window_s"] * self.time_scale
+        left, n, rested = a["size"], 0, 0
+        f["asked"] += a["size"]
+        run.log("iceberg", f"Iceberg: {side} {left} {venue['symbol']} waits in the book, {a['tip']} shown at a time, "
+                           f"for up to {a['window_s']} s", symbol=venue["symbol"])
+        while left > 0 and time.time() < deadline:
+            bids, asks = await self._book(venue["symbol"])
+            if not bids or not asks:
+                await asyncio.sleep(self.time_scale)
+                continue
+            mid = (bids[0][0] + asks[0][0]) / 2
+            raw = mid * (1 - a["allow_pct"]) if side == "sell" else mid * (1 + a["allow_pct"])
+            limit = round_tick(raw, venue["tick"], up=(side == "sell"))
+            price, improved = passive_price(side, bids, asks, limit, venue["tick"])
+            tip = min(a["tip"], left)
+            n += 1
+            try:
+                filled, avg, oid, placed = await self._rest(run, venue, side, tip, price, improved, f"I{n}{venue['symbol'][0]}",
+                                                            deadline)
+            except Exception as e:  # a rejected tip ends this leg's iceberg; the fills so far still count
+                err = f"{type(e).__name__}: {getattr(e, 'code', None) or e}"
+                run.error = run.error or err
+                run.log("error", f"Iceberg tip {n} on {venue['symbol']} rejected: {err}")
+                break
+            if not placed:  # post-only refused (the book moved onto our price): read the book again and re-price
+                run.log("iceberg", f"Iceberg tip {n}: {price:g} would have crossed the book; re-pricing")
+                await asyncio.sleep(self.time_scale)
+                continue
+            rested += filled
+            left -= filled
+            f["filled"] += filled
+            f["cost"] += filled * (avg or 0)
+            f["mid_sum"] += filled * mid
+            f["orders"].append({"clip": f"iceberg {n}", "size": tip, "filled": filled, "avg": avg, "limit": price,
+                                "mid": mid, "id": oid, "resting": True})
+            edge = None if not filled or not avg else ((avg - mid) if side == "sell" else (mid - avg)) / mid
+            run.log("iceberg", f"Iceberg tip {n}: {side} {tip} {venue['symbol']} rested at {price:g} (mid {mid:g}, "
+                               f"limit {limit:g}) -> filled {filled}" +
+                    (f", {edge * 100:+.2f}% vs fair price" if edge is not None else "") +
+                    (f" · order #{oid}" if oid else ""), symbol=venue["symbol"], filled=filled, avg=avg, order_id=oid)
+            if filled < tip:
+                break  # the window ran out before this tip filled
+        f["rested"] = f.get("rested", 0) + a["size"]
+        f["rested_filled"] = f.get("rested_filled", 0) + rested
+        if left > 0:
+            run.log("cancel", f"Iceberg on {venue['symbol']}: {rested} of {a['size']} filled while resting; the other "
+                              f"{left} cancelled after {a['window_s']} s, never chased")
+
+    async def _rest(self, run, venue, side, size, price, improved, tag, deadline):
+        """One post-only tip, resting until it fills or the deadline. Returns (filled, avg, order id, placed)."""
+        body = {"product_id": venue["product_id"], "size": int(size), "side": side, "order_type": "limit_order",
+                "limit_price": str(price), "time_in_force": "gtc", "post_only": True,
+                "client_order_id": f"gdn{run.id}{tag}"}
+        if self.mode == "testnet":
+            try:
+                o = await self.testnet.place_order(venue["product_id"], size, side, limit_price=price, tif="gtc",
+                                                   post_only=True, client_id=f"gdn{run.id}{tag}")
+            except Exception as e:
+                run.calls.append({"method": "POST", "path": "/v2/orders", "host": "Delta testnet", "body": body,
+                                  "response": {"error": str(getattr(e, "code", e))}})
+                if "post_only" in str(getattr(e, "code", e)).lower():
+                    return 0, None, None, False
+                raise
+            run.calls.append({"method": "POST", "path": "/v2/orders", "host": "Delta testnet", "body": body,
+                              "response": {k: o.get(k) for k in ("id", "state", "size", "unfilled_size")}})
+            oid, polls = o.get("id"), 0
+            if o.get("state") == "cancelled" and float(o.get("unfilled_size") or 0) >= size:
+                return 0, None, oid, False  # post-only orders that would cross are cancelled on arrival
+            while True:
+                filled = int(float(o.get("size") or size) - float(o.get("unfilled_size") or 0))
+                if filled >= size or o.get("state") in ("closed", "cancelled") or time.time() >= deadline:
+                    break
+                await asyncio.sleep(min(1.0 * self.time_scale, max(0.0, deadline - time.time())))
+                o, polls = await self.testnet.get_order(oid), polls + 1
+            if filled < size and o.get("state") not in ("closed", "cancelled"):
+                c = await self.testnet.cancel_order(oid, venue["product_id"])
+                run.calls.append({"method": "DELETE", "path": "/v2/orders", "host": "Delta testnet",
+                                  "body": {"id": oid, "product_id": venue["product_id"]},
+                                  "response": {k: c.get(k) for k in ("id", "state", "size", "unfilled_size")} | {"status_checks": polls}})
+                o = c or o
+                filled = int(float(o.get("size") or size) - float(o.get("unfilled_size") or 0))
+            avg = float(o["average_fill_price"]) if o.get("average_fill_price") else (price if filled else None)
+            return filled, avg, oid, True
+        run.calls.append({"method": "POST", "path": "/v2/orders", "host": "simulation, not sent", "body": body,
+                          "response": None})
+        posted = time.time() + getattr(self.prod, "offset_s", 0.0)  # Delta's clock
+        filled, seen = 0, {}
+        while filled < size and time.time() < deadline:
+            await asyncio.sleep(min(1.0 * self.time_scale, max(0.0, deadline - time.time())))
+            try:
+                rows = await self.prod.trades(venue["symbol"])
+            except Exception:
+                continue
+            count = {}
+            for r in rows:
+                key = (int(r["timestamp"]), float(r["price"]), float(r["size"]), _taker(r))
+                count[key] = count.get(key, 0) + 1
+            for key, c in sorted(count.items()):
+                new, seen[key] = c - seen.get(key, 0), max(c, seen.get(key, 0))
+                ts, px, sz, taker = key
+                if new <= 0 or ts / 1e6 <= posted:
+                    continue
+                hit = (taker == "buy" and (px > price or (improved and px >= price))) if side == "sell" else \
+                      (taker == "sell" and (px < price or (improved and px <= price)))
+                if hit:
+                    filled += int(min(sz * new, size - filled))
+        return filled, (price if filled else None), None, True
+
     async def _hedge(self, run, snap, venues, fills, side):
         got = [fills[leg.symbol]["filled"] for leg in snap.legs]
         gap = gap_delta(snap.legs, side, got)
@@ -286,14 +421,21 @@ class Executor:
                              + (f" at {v['avg']:g}, {v['slip'] * 100:.2f}% from fair price" if v.get("avg") and v.get("slip") is not None else ""))
             lines.append(("On Delta's testnet: " if run.mode == "testnet" else "Simulated on Delta India's live book: ")
                          + "; ".join(parts) + ".")
+            rested = sum(v.get("rested", 0) for v in fills.values())
+            if rested:
+                got = sum(v.get("rested_filled", 0) for v in fills.values())
+                lines.append(f"Iceberg: {got} of {rested} rested contracts filled at your resting price, paying no "
+                             f"spread" + ("" if got == rested else "; the rest was cancelled, never chased") +
+                             ("" if run.mode == "testnet" else " (counted only from real trades printed on Delta India "
+                              "at or through that price)") + ".")
             if run.hedge:
                 h = run.hedge
                 lines.append(f"The legs filled unevenly, so Guardian {'bought' if h['side'] == 'buy' else 'sold'} "
                              f"{h['filled']} {h['symbol']} to flatten {h['gap_delta']:+.4f} {snap.u} of delta.")
         v = r["value"]
         if v.get("saved_usd"):
-            lines.append(f"For the whole crowd, sending in clips instead of all at once keeps about ${v['saved_usd']:,.0f} "
-                         f"of premium with the subscribers at this firing.")
+            lines.append(f"For the whole crowd, Guardian's plan instead of sending everything at once keeps about "
+                         f"${v['saved_usd']:,.0f} of premium with the subscribers at this firing.")
         if v.get("first_copy") is not None and n.get("last_member") is not None and math.isfinite(n["last_member"]) \
                 and o["timing"] == "herd":
             lines.append(f"All at once, the last copies would have paid {n['last_member'] * 100:.2f}% vs "

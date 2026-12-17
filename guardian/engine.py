@@ -25,6 +25,7 @@ from .model import fillable_within, leg_mid, next_top_of_hour
 
 CLIP_GAP_S, MAX_CLIPS = 5, 5
 MIN_SHARE = 1 / MAX_CLIPS
+ICEBERG_S, ICEBERG_TIPS = 20, 5   # the rest waits in the book up to 20 s, shown a fifth at a time
 
 
 @dataclass
@@ -37,7 +38,7 @@ class OrderIn:
     copy_size: int = 50        # their average contracts per leg
     timing: str = "herd"       # "herd": fires with the strategy at the top of the hour; "now": on its own, right now
     max_cost_pct: float = 3.0  # most the trader will pay vs the fair price (mid), % of premium
-    rest: str = "slice"        # the part over capacity: "slice" into later clips, or "drop"
+    rest: str = "slice"        # the part over capacity: "slice" into later clips, "iceberg" (rests in the book), "drop"
     legs: str = "equal"        # legs that can't fill evenly: "equal" (resize both) or "hedge" (fill each, hedge the gap)
     width_pct: float = 2.5     # strangle: strikes this far from spot
     expiry: str | None = None  # ddmmyy; default: the next daily expiry with an hour left
@@ -53,7 +54,7 @@ class OrderIn:
         self.copy_size = int(min(max(int(self.copy_size), 1), 5000))
         self.timing = self.timing if self.timing in ("herd", "now") else "herd"
         self.max_cost_pct = float(min(max(float(self.max_cost_pct), 0.1), 50.0))
-        self.rest = self.rest if self.rest in ("slice", "drop") else "slice"
+        self.rest = self.rest if self.rest in ("slice", "iceberg", "drop") else "slice"
         self.legs = self.legs if self.legs in ("equal", "hedge") else "equal"
         self.width_pct = float(min(max(float(self.width_pct), 0.5), 10.0))
         self.depth_pct = float(min(max(float(self.depth_pct), 1.0), 100.0))
@@ -213,12 +214,13 @@ async def decide(o: OrderIn, market, impact, feed):
             now_q = min(o.size, max(1, math.floor(o.size * cap / Q)))
             headline = (f"Resize: send {cap / Q:.0%} of every copy now" +
                         (f", the rest in {clips - 1} more clip{'s' if clips > 2 else ''}" if o.rest == "slice" and clips > 1
-                         else ", drop the rest"))
+                         else ", the rest waits in the book as an iceberg" if o.rest == "iceberg" else ", drop the rest"))
             why = [f"At {fmt_n(Q)} contracts per leg {over_txt}. Your limit is {pct(L)}.",
                    f"Inside your limit the book takes {fmt_n(cap)} contracts per leg at a time. Every copy gets the "
                    f"same share, so you send {now_q} of your {o.size} now.",
                    (f"The rest follows in clips {CLIP_GAP_S} s apart, so the book can refill. Each clip is a limit "
                     f"order inside your limit; what doesn't fill is cancelled, never chased." if o.rest == "slice" else
+                    ICEBERG_WHY if o.rest == "iceberg" else
                     "You chose to drop the part over capacity: it is cancelled, not sent later.")]
             if gap_txt:
                 why.append(gap_txt)
@@ -279,8 +281,23 @@ def _order(leg, side, size, at_s, allow_pct, limit_price, clip=1):
                     f"immediate or cancel, " + ("now" if at_s == 0 else f"at +{at_s} s")}
 
 
+ICEBERG_WHY = (f"The rest waits in the book as an iceberg: a post-only limit order no worse than your limit, showing "
+               f"a fifth of it at a time and refreshed as it fills, for up to {ICEBERG_S} s. It pays no spread and hides "
+               f"the crowd's size, but it fills only if someone trades against it; whatever is left is cancelled, "
+               f"never chased.")
+
+
+def _iceberg(leg, side, size, allow_pct, limit_price):
+    tip = max(1, math.ceil(size / ICEBERG_TIPS))
+    return {"kind": "iceberg", "symbol": leg.symbol, "side": side, "size": int(size), "tip": int(tip), "at_s": 0,
+            "clip": "iceberg", "window_s": ICEBERG_S, "allow_pct": allow_pct, "limit_price": limit_price,
+            "text": f"{side.title()} {int(size)} {leg.symbol} as an iceberg: rests in the book no worse than your limit, "
+                    f"shows {int(tip)} at a time, refreshed as it fills, for up to {ICEBERG_S} s"}
+
+
 def _clips(snap, o, Q, cap_by_leg, allow_pct, lims):
-    """The trader's share of each clip, per leg: the same share for every member, clips CLIP_GAP_S apart."""
+    """The trader's share of each clip, per leg: the same share for every member, clips CLIP_GAP_S apart.
+    With rest="iceberg" only the first clip takes liquidity; the rest waits in the book as an iceberg."""
     acts = []
     for i, leg in enumerate(snap.legs):
         share = min(1.0, cap_by_leg[i] / Q) if Q else 1.0
@@ -291,10 +308,13 @@ def _clips(snap, o, Q, cap_by_leg, allow_pct, lims):
             acts.append(_order(leg, o.side, q, k * CLIP_GAP_S, allow_pct[i], lims[i], clip=k + 1))
             left -= q
             k += 1
+        if left > 0 and per_clip > 0 and o.rest == "iceberg":
+            acts.append(_iceberg(leg, o.side, left, allow_pct[i], lims[i]))
+            left = 0
         if left > 0:
             acts.append({"kind": "cancel", "symbol": leg.symbol, "size": int(left), "at_s": 99,
                          "text": f"{int(left)} {leg.symbol} not sent: over capacity inside your limit"})
-    return sorted(acts, key=lambda a: (a.get("at_s", 99), a.get("symbol", "")))
+    return sorted(acts, key=lambda a: (a.get("at_s", 99), a["kind"] == "iceberg", a.get("symbol", "")))
 
 
 def _leg_view(leg, limit_price, allow_pct):

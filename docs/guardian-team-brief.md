@@ -361,8 +361,8 @@ The rules, checked in order (`decide()` in `guardian/engine.py`):
 - **PLACE:** everything fits, so every copy is sent in full, now.
 - **RESIZE:** the crowd is bigger than capacity.
   - Every copy gets the **same share** now: capacity ÷ crowd.
-  - The rest follows in up to 4 more clips, 5 seconds apart, so market makers can refill the book. With the "drop
-    the rest" option, it is cancelled instead.
+  - The rest follows in up to 4 more clips, 5 seconds apart, so market makers can refill the book. With the
+    "Iceberg" option it rests in the book instead (section 10). With "Drop it", it is cancelled.
 - **HEDGE:** one leg's book is thin. Each leg fills what its own book allows, and the unmatched delta is flattened
   on the perp.
 - **BLOCK:** nothing fair is possible this firing, so nothing is sent ("capacity full").
@@ -388,6 +388,21 @@ All of this is in `guardian/execute.py`.
 - After the clips, Guardian checks the **real fills**.
 - If the legs filled unevenly, it flattens the unmatched delta with a perp order: a limit 0.3% through the perp's
   best price, sized on the real fills. It does this whatever the plan said, so nobody is left holding one leg naked.
+
+**The iceberg** ("Part over capacity: Iceberg" under Execution rules):
+- Delta's order API has no iceberg or display-size option; we checked its official API schema. So Guardian builds
+  one from post-only limit orders (`post_only`, good-till-cancelled).
+- The part over capacity rests in the book a fifth at a time. Each small "tip" is placed once the previous one has
+  filled, for up to 20 seconds; then the rest is cancelled, never chased.
+- The price is never worse than the trader's limit, and one tick better than the best price on its side when the
+  spread allows, so the order is first in the queue. Post-only means it never crosses the spread.
+- **Trade-off:** it pays no spread and hides the crowd's size, but it fills only if someone trades against it. That
+  is why clips stay the default: copy traders expect to trade at the firing.
+- **On the testnet:** real resting orders, checked every second (`GET /v2/orders/{id}`) and cancelled at the end
+  (`DELETE /v2/orders`).
+- **In a simulation:** a tip counts as filled only from real trades printed on Delta India after it was posted, at
+  or through its price. If it joined others at the same price rather than improving it, the trade has to go through
+  its price.
 
 **Simulation mode:** without a testnet key, the same steps run against Delta India's live book, walking the same
 snapshot the limits were set on. It is clearly labelled: nothing is sent and nothing is filled.
@@ -418,7 +433,8 @@ snapshot the limits were set on. It is clearly labelled: nothing is sent and not
   - `/v2/settings` (clock);
   - WebSocket channels `all_trades` and `v2/ticker`.
 - **Testnet, signed with our key:**
-  - `POST /v2/orders` (limit IOC; reduce-only closes);
+  - `POST /v2/orders` (limit IOC; post-only iceberg tips; reduce-only closes);
+  - `GET /v2/orders/{id}` and `DELETE /v2/orders` (iceberg status and cancel);
   - `/v2/positions/margined`;
   - `/v2/wallet/balances`;
   - `/v2/orders`.
@@ -489,7 +505,7 @@ All of this is in `guardian/feed.py`.
   - your limit (the max cost, % of premium);
   - market scenario: live book, thin book, or calls pulled, with the depth % left;
   - expiry, and strangle width;
-  - execution rules: equal legs or "fill each, hedge"; send the rest in clips, or drop it.
+  - execution rules: equal legs or "fill each, hedge"; send the rest in clips, rest it as an iceberg, or drop it.
 - **Buttons:** **Send** ("Run Guardian (simulation, no key)" when there is no key) and **Arm for the top of the
   hour**.
 
@@ -550,12 +566,12 @@ Guardian server (FastAPI, guardian/app.py)
 | `guardian/execute.py` | runs, clips, testnet or simulated orders, the hedge, briefs, arm, close all |
 | `guardian/app.py` | web routes: `/`, `/api/status`, `/api/live`, `/api/expiries`, `/api/check`, `/api/execute`, `/api/arm`, `/api/run/{id}`, `/api/journal`, `/api/account`, `/api/close_all`, `/api/evidence` |
 | `guardian/static/` | the one-page front end (plain JavaScript, hand-drawn SVG charts, dark and light themes) |
-| `guardian/tests/test_guardian.py` | 15 offline tests |
+| `guardian/tests/test_guardian.py` | 19 offline tests |
 | `proto/` | Round 1 models and replays: `impact.py` (training), `extract.py` (features), `real_herds.py` (tape study), `router.py` (clip replay) |
 | `herd/` | the order-book and trade recorder, and the go/no-go analysis |
 | `Dockerfile`, `render.yaml`, `deploy/push_to_hf_space.py` | deployment (Docker; Render; a free Hugging Face Space) |
 
-**The 15 tests:**
+**The 19 tests:**
 - the signature matches Delta's recipe;
 - orders go only to the testnet;
 - an expired signature is corrected from Delta's clock and retried once;
@@ -570,13 +586,17 @@ Guardian server (FastAPI, guardian/app.py)
 - HEDGE when one leg is thin;
 - the gap delta and the hedge size;
 - the walk and price ticks;
-- a simulated run fills and hedges.
+- a simulated run fills and hedges;
+- RESIZE can rest the rest as an iceberg;
+- the passive price never crosses the book and respects the limit;
+- simulated iceberg fills come only from real trades at or through its price;
+- testnet iceberg tips are post-only, and the rest is cancelled.
 
 **Run it locally:**
 ```
 pip install -r guardian/requirements.txt
 uvicorn guardian.app:app --port 8000      # open http://localhost:8000
-python -m pytest guardian/tests -q        # 15 tests
+python -m pytest guardian/tests -q        # 19 tests
 ```
 For real testnet orders, set `DELTA_TESTNET_KEY` and `DELTA_TESTNET_SECRET`. The key must come from Delta's demo
 account, with trading permission. Without a key, Guardian still decides on live data and simulates the orders,
@@ -704,6 +724,12 @@ the calls it can't, and flattens the leftover delta on the perp. Nobody is left 
 Yes. It uses only public market data and the standard order API (limit, immediate-or-cancel, reduce-only). There is
 no new infrastructure: the copy engine already sends these orders, and Guardian decides their size and timing.
 
+**What about iceberg orders?**
+Delta's API has no iceberg option (we checked its API schema), so Guardian builds one: under Execution rules,
+"Iceberg" rests the part over capacity as post-only tips, a fifth shown at a time and refreshed as each fills, no
+worse than the limit, for up to 20 s. It pays no spread and hides the crowd's size, but it fills only if someone
+trades against it, so clips stay the default: copy traders expect to trade at the firing.
+
 **What would you build next?** (suggested answer: agree it as a team)
 Take the crowd size from the copy engine itself. Retrain on fresh recordings. Show capacity on each strategy's page,
 so subscribers see "capacity full" before they join.
@@ -775,7 +801,7 @@ Say what the screen shows, not memorised numbers: they change with the market.
 | 2,000 copies sell | last copies 9.7%: BLOCK, $627 avoided, $218 a firing in fees at capacity |
 | Monthly retention example | ~$114,000 (24 firings a day) |
 | Fees for the 400-copy firing | ~$55 (Delta's own rates) |
-| Tests | 15, offline |
+| Tests | 19, offline |
 
 ---
 
@@ -797,6 +823,7 @@ Say what the screen shows, not memorised numbers: they change with the market.
 - **HEDGE:** fill each leg at its own pace, and flatten the leftover delta on the perp.
 - **HMAC-SHA256:** the signature that proves a request came from the key's owner.
 - **IOC (immediate or cancel):** fill now at the limit or better, and cancel the rest.
+- **Iceberg:** a big order shown a small tip at a time, refreshed as each tip fills.
 - **IV (implied volatility):** the volatility that an option's price implies.
 - **Leg:** one option in a structure (a strangle has a call leg and a put leg).
 - **Limit (L):** the most the trader will pay against fair, as a % of premium.
@@ -807,6 +834,7 @@ Say what the screen shows, not memorised numbers: they change with the market.
 - **PLACE:** send every copy in full, now.
 - **Premium:** the price of an option; for a structure, the sum of its legs' mids.
 - **P10 / P50 / P90:** costs the real result should fall below 10%, 50% and 90% of the time.
+- **Post-only:** a limit order that only rests in the book, and is refused if it would trade at once.
 - **Quantile regression:** a model that predicts a chosen percentile instead of an average.
 - **Reduce-only:** an order that can only shrink a position.
 - **RESIZE:** send every copy's fair share now, and the rest in clips (or drop it).
@@ -825,8 +853,11 @@ Say what the screen shows, not memorised numbers: they change with the market.
 **Done:** Guardian is merged into `main`, with 15 passing tests, a deploy script for a free Hugging Face Space, a
 Render blueprint and a Dockerfile.
 
+Since then, on the working branch: the iceberg option (4 new tests, 19 in all), a 2-page README, and
+`docs/deploy.md`.
+
 **Open items at the time of writing:**
-- Deploy, and put the live link in the README.
+- Deploy (`docs/deploy.md`), and put the live link in the README.
 - Create the demo-account API key with trading permission, and whitelist the server's IP if Delta asks.
 - Set `DELTA_TESTNET_KEY` and `DELTA_TESTNET_SECRET` on the host.
 - Give the judges access to the repository.
