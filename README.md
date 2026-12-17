@@ -5,7 +5,7 @@ price. Guardian checks each such order against the herd before it reaches Delta'
 or blocks it, and says why.**
 
 Prototype for the Delta Exchange × Techfest 2026 Algo Trading Innovation Challenge, built on our Round 1 idea
-(Herdwise) with Delta's real APIs. **Live app:** _add the deployed link here_ · **Demo and judge Q&A:**
+(Herdwise) with Delta's real APIs. **Live app:** https://guardian-cm4u.onrender.com/ · **Demo and judge Q&A:**
 [docs/guardian-demo.md](docs/guardian-demo.md) · **In depth:** [docs/guardian-team-brief.md](docs/guardian-team-brief.md)
 
 **The problem, on Delta's own data.** On our recordings of Delta's public trade tape (Nov 2026), same-trade herds hit
